@@ -3,10 +3,10 @@
   "longVideoLanguage": "tr",
   "longVideoNote": "8 sn üstü videolar şimdilik yalnızca Türkçe üretilebilir (diğer diller bu modelde henüz doğrulanmadı).",
   "languages": {
-    "tr": { "label": "Türkçe",   "speechName": "Turkish", "accent": "native Turkish accent",                 "subtitleCode": "tr" },
-    "en": { "label": "English",  "speechName": "English", "accent": "native American English accent",       "subtitleCode": "en" },
-    "de": { "label": "Deutsch",  "speechName": "German",  "accent": "native German accent",                  "subtitleCode": "de" },
-    "fr": { "label": "Français", "speechName": "French",  "accent": "native French accent",                  "subtitleCode": "fr" },
-    "es": { "label": "Español",  "speechName": "Spanish", "accent": "neutral Latin American Spanish accent", "subtitleCode": "es" }
+    "tr": { "label": "Türkçe",   "speechName": "Turkish", "accent": "native Turkish accent",                 "subtitleCode": "tr", "accentWithoutDialog": false },
+    "en": { "label": "English",  "speechName": "English", "accent": "native American English accent",       "subtitleCode": "en", "accentWithoutDialog": true },
+    "de": { "label": "Deutsch",  "speechName": "German",  "accent": "native German accent",                  "subtitleCode": "de", "accentWithoutDialog": true },
+    "fr": { "label": "Français", "speechName": "French",  "accent": "native French accent",                  "subtitleCode": "fr", "accentWithoutDialog": true },
+    "es": { "label": "Español",  "speechName": "Spanish", "accent": "neutral Latin American Spanish accent", "subtitleCode": "es", "accentWithoutDialog": true }
   }
 }

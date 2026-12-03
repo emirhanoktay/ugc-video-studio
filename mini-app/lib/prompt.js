@@ -29,7 +29,7 @@ function buildPrompt({ product, benefit, style, dialog, image, language }) {
   const refLine = image ? 'Animate based on the provided reference image.' : '';
   const dialogLine = dialog
     ? `She speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone):\n"${dialog}"`
-    : `She speaks softly in ${lang.speechName} with a warm natural tone, delivering a single short authentic line about the product.`;
+    : `She speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, delivering a single short authentic line about the product.`;
   return [
     styleBlock,
     productLine,
