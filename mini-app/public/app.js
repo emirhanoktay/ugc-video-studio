@@ -7,6 +7,8 @@ const els = {
   style: document.getElementById('style'),
   duration: document.getElementById('duration'),
   level: document.getElementById('level'),
+  language: document.getElementById('language'),
+  languageNote: document.getElementById('languageNote'),
   image: document.getElementById('image'),
   imageStatus: document.getElementById('imageStatus'),
   dialog: document.getElementById('dialog'),
@@ -162,6 +164,49 @@ async function updateCost() {
   els.level.addEventListener(ev, updateCost);
   els.duration.addEventListener(ev, updateCost);
 });
+
+// === Video language (speech + subtitles), options come from /api/languages ===
+let languageConfig = null;
+let preferredLanguage = '';
+
+async function loadLanguages() {
+  try {
+    const r = await fetch('/api/languages');
+    languageConfig = await r.json();
+    els.language.innerHTML = '';
+    languageConfig.languages.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l.code;
+      opt.textContent = l.label;
+      els.language.appendChild(opt);
+    });
+    preferredLanguage = languageConfig.defaultLanguage;
+    els.language.value = preferredLanguage;
+    applyLongVideoLock();
+  } catch (e) {
+    console.error('languages load failed', e);
+  }
+}
+
+// Videos longer than 8s use Seedance, which is locked to the long-video language for now.
+function applyLongVideoLock() {
+  if (!languageConfig) return;
+  const isLong = parseInt(String(els.duration.value).replace('s', ''), 10) > 8;
+  if (isLong) {
+    els.language.value = languageConfig.longVideoLanguage;
+    els.language.disabled = true;
+    els.languageNote.textContent = languageConfig.longVideoNote;
+    els.languageNote.style.display = '';
+  } else {
+    els.language.disabled = false;
+    els.language.value = preferredLanguage;
+    els.languageNote.textContent = '';
+    els.languageNote.style.display = 'none';
+  }
+}
+
+els.language.addEventListener('change', () => { preferredLanguage = els.language.value; });
+els.duration.addEventListener('change', applyLongVideoLock);
 
 // === Personas ===
 els.personaPhoto.addEventListener('change', () => {
@@ -410,6 +455,7 @@ async function submitProduce() {
       style: els.style.value,
       level: els.level.value,
       duration: els.duration.value,
+      language: els.language.value,
       dialog: els.dialog.value.trim(),
       imageUrl: (selectedPersonaId && !composeApproved) ? '' : uploadedImageUrl,
       personaId: selectedPersonaId || '',
@@ -592,6 +638,7 @@ function escapeHtml(s) {
 
 // === Init ===
 checkHealth();
+loadLanguages();
 refreshBalance();
 updateCost();
 refreshPersonas();
