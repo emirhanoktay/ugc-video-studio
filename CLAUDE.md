@@ -31,3 +31,4 @@ cd mini-app && npm install && npm start
 - Language settings must come from a single config file; no UI text hard-coded in the code.
 - Do not break the existing Turkish production flow.
 - Ask the user before any `git push`.
+- When the last item of a stage is done, ask once: "Aşama bitti, Notion notu alayım mı?" Run the `stage-notes` skill only if the user explicitly says yes. Do not ask after every commit.
