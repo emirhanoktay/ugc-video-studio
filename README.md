@@ -100,7 +100,7 @@ npm install && npm start
 
 | Dashboard | Personas + Activity |
 |-----------|-----------------|
-| ![Dashboard](docs/dashboard.png) | ![Activity](docs/dashboard_2.png) |
+| <img src="docs/dashboard.png" width="400" /> | <img src="docs/dashboard_2.png" width="400" /> |
 
 ### Mini app features
 
