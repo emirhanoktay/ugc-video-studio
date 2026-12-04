@@ -84,6 +84,16 @@ header {
 .health.ok { color: var(--green-text); }
 .health.bad { color: var(--danger); }
 
+/* Interface language switch (TR | EN) */
+.lang-switch { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.lang-switch button {
+  background: none; border: none; padding: 2px 4px; cursor: pointer;
+  font: inherit; font-weight: 400; color: var(--text-muted);
+}
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button.active { color: var(--text); font-weight: 600; }
+.lang-sep { color: var(--text-light); }
+
 /* ======== Hero / Cost ======== */
 .hero {
   text-align: center;

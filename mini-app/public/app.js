@@ -43,6 +43,9 @@ let composedImageUrl = null;
 let composeApproved = false;
 let currentBalance = null; // null = unknown, number = balance in dollars
 let lastEstimatedCost = 0;
+let lastCost = { video: 1.2, subtitle: 0.01, compose: 0 };
+let cachedPersonas = [];
+let cachedJobs = [];
 
 // === Tabs ===
 document.querySelectorAll('.tab-header .tab').forEach(tab => {
@@ -71,25 +74,38 @@ document.addEventListener('click', (e) => {
 
 function updatePersonaPill() {
   if (selectedPersonaId === '') {
-    els.personaPillText.textContent = 'AI oluştursun';
+    i18n.set(els.personaPillText, 'persona.ai');
   } else {
     const card = els.personaList.querySelector('[data-id="' + selectedPersonaId + '"]');
     if (card) {
       const nameEl = card.querySelector('.persona-name');
-      els.personaPillText.textContent = nameEl ? nameEl.textContent : 'Kişi';
+      if (nameEl) i18n.raw(els.personaPillText, nameEl.textContent);
+      else i18n.set(els.personaPillText, 'persona.default');
     }
   }
 }
 
 // === Message helpers ===
-function showProduceMsg(text, type) {
-  els.produceMsg.textContent = text;
+// Translated message (key from i18n json)
+function showProduceMsg(key, vars, type) {
+  i18n.set(els.produceMsg, key, vars);
   els.produceMsg.className = 'msg produce-msg' + (type ? ' ' + type : '');
 }
 
-function showProduceError(text) {
-  els.produceMsg.textContent = text;
+function showProduceErrorKey(key, vars) {
+  i18n.set(els.produceMsg, key, vars);
   els.produceMsg.className = 'msg produce-msg error';
+}
+
+// Raw text (server / network message), not translated
+function showProduceError(text) {
+  i18n.raw(els.produceMsg, text);
+  els.produceMsg.className = 'msg produce-msg error';
+}
+
+function clearProduceMsg() {
+  i18n.raw(els.produceMsg, '');
+  els.produceMsg.className = 'msg produce-msg';
 }
 
 // === Balance ===
@@ -120,11 +136,10 @@ function checkBalanceSufficiency() {
   if (currentBalance === null) return; // Unknown balance — don't block
   if (currentBalance < lastEstimatedCost) {
     els.produceBtn.disabled = true;
-    showProduceError('Yetersiz bakiye ($' + currentBalance.toFixed(2) + '). Tahmini maliyet: $' + lastEstimatedCost.toFixed(2));
-  } else if (els.produceMsg.textContent.startsWith('Yetersiz bakiye')) {
+    showProduceErrorKey('balance.insufficient', { balance: currentBalance.toFixed(2), cost: lastEstimatedCost.toFixed(2) });
+  } else if (els.produceMsg.dataset.i18n === 'balance.insufficient') {
     els.produceBtn.disabled = false;
-    els.produceMsg.textContent = '';
-    els.produceMsg.className = 'msg produce-msg';
+    clearProduceMsg();
   }
 }
 
@@ -133,10 +148,10 @@ async function checkHealth() {
   try {
     const r = await fetch('/api/health');
     const j = await r.json();
-    if (j.key === 'present') { els.health.textContent = 'fal.ai bağlı ✓'; els.health.className = 'health ok'; }
-    else { els.health.textContent = 'API key eksik — .env\'i kontrol et'; els.health.className = 'health bad'; }
+    if (j.key === 'present') { i18n.set(els.health, 'health.ok'); els.health.className = 'health ok'; }
+    else { i18n.set(els.health, 'health.keyMissing'); els.health.className = 'health bad'; }
   } catch {
-    els.health.textContent = 'sunucu yanıt vermiyor';
+    i18n.set(els.health, 'health.down');
     els.health.className = 'health bad';
   }
 }
@@ -144,6 +159,11 @@ async function checkHealth() {
 // === Cost ===
 function needsCompose() {
   return selectedPersonaId !== '' && els.image.files.length > 0;
+}
+function renderCostBreakdown() {
+  const parts = [t('cost.video', { amount: lastCost.video.toFixed(2) }), t('cost.subtitle', { amount: lastCost.subtitle.toFixed(3) })];
+  if (lastCost.compose > 0) parts.push(t('cost.compose', { amount: lastCost.compose.toFixed(2) }));
+  els.costBreakdown.textContent = parts.join(' + ');
 }
 async function updateCost() {
   const level = els.level.value;
@@ -153,9 +173,8 @@ async function updateCost() {
   const j = await r.json();
   const [int, dec] = j.total.toFixed(2).split('.');
   els.costTotal.innerHTML = '$ ' + int + '<span class="cost-dec">.' + dec + '</span>';
-  const parts = ['video $' + j.video.toFixed(2), 'altyazı $' + j.subtitle.toFixed(3)];
-  if (j.compose > 0) parts.push('görsel birleştirme $' + j.compose.toFixed(2));
-  els.costBreakdown.textContent = parts.join(' + ');
+  lastCost = { video: j.video, subtitle: j.subtitle, compose: j.compose };
+  renderCostBreakdown();
   lastEstimatedCost = j.total;
   checkBalanceSufficiency();
 }
@@ -195,12 +214,12 @@ function applyLongVideoLock() {
   if (isLong) {
     els.language.value = languageConfig.longVideoLanguage;
     els.language.disabled = true;
-    els.languageNote.textContent = languageConfig.longVideoNote;
+    i18n.set(els.languageNote, 'form.longVideoNote'); // UI-language note (server's longVideoNote is Turkish-only)
     els.languageNote.style.display = '';
   } else {
     els.language.disabled = false;
     els.language.value = preferredLanguage;
-    els.languageNote.textContent = '';
+    i18n.raw(els.languageNote, '');
     els.languageNote.style.display = 'none';
   }
 }
@@ -217,58 +236,58 @@ els.personaPhoto.addEventListener('change', () => {
 els.personaSaveBtn.addEventListener('click', async () => {
   const name = els.personaName.value.trim();
   const photo = els.personaPhoto.files[0];
-  els.personaMsg.textContent = '';
+  i18n.raw(els.personaMsg, '');
   els.personaMsg.className = 'msg';
 
-  if (!name) { els.personaMsg.className = 'msg error'; els.personaMsg.textContent = 'İsim gerekli.'; return; }
-  if (!photo) { els.personaMsg.className = 'msg error'; els.personaMsg.textContent = 'Fotoğraf gerekli.'; return; }
+  if (!name) { els.personaMsg.className = 'msg error'; i18n.set(els.personaMsg, 'persona.nameRequired'); return; }
+  if (!photo) { els.personaMsg.className = 'msg error'; i18n.set(els.personaMsg, 'persona.photoRequired'); return; }
 
   const fd = new FormData();
   fd.append('name', name);
   fd.append('photo', photo);
 
   els.personaSaveBtn.disabled = true;
-  els.personaSaveBtn.textContent = 'Kaydediliyor...';
+  i18n.set(els.personaSaveBtn, 'persona.saving');
   try {
     const r = await fetch('/api/personas', { method: 'POST', body: fd });
     const j = await r.json();
     if (j.id) {
       els.personaMsg.className = 'msg success';
-      els.personaMsg.textContent = j.name + ' eklendi.';
+      i18n.set(els.personaMsg, 'persona.added', { name: j.name });
       els.personaName.value = '';
       els.personaPhoto.value = '';
       els.personaPhoto.closest('.persona-photo-label').classList.remove('has-file');
       await refreshPersonas();
     } else {
       els.personaMsg.className = 'msg error';
-      els.personaMsg.textContent = j.error || 'Hata';
+      if (j.error) i18n.raw(els.personaMsg, j.error); else i18n.set(els.personaMsg, 'persona.error');
     }
   } catch (e) {
     els.personaMsg.className = 'msg error';
-    els.personaMsg.textContent = e.message;
+    i18n.raw(els.personaMsg, e.message);
   } finally {
     els.personaSaveBtn.disabled = false;
-    els.personaSaveBtn.textContent = 'Kaydet';
+    i18n.set(els.personaSaveBtn, 'persona.save');
   }
 });
 
 function renderPersonaList(personas) {
   if (!personas.length) {
-    els.personaList.innerHTML = '<div class="empty">Henüz kişi eklenmedi.</div>';
+    els.personaList.innerHTML = '<div class="empty" data-i18n="persona.empty">' + t('persona.empty') + '</div>';
     return;
   }
   els.personaList.innerHTML = personas.map(p =>
     '<div class="persona-card" data-id="' + p.id + '">' +
       '<img src="/api/personas/' + p.id + '/photo" alt="' + escapeHtml(p.name) + '" />' +
       '<span class="persona-name">' + escapeHtml(p.name) + '</span>' +
-      '<button class="persona-delete" data-id="' + p.id + '" title="Sil">&times;</button>' +
+      '<button class="persona-delete" data-id="' + p.id + '" title="' + t('persona.deleteTitle') + '">&times;</button>' +
     '</div>'
   ).join('');
 
   els.personaList.querySelectorAll('.persona-delete').forEach(btn => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      if (!confirm('"' + btn.closest('.persona-card').querySelector('.persona-name').textContent + '" silinsin mi?')) return;
+      if (!confirm(t('persona.deleteConfirm', { name: btn.closest('.persona-card').querySelector('.persona-name').textContent }))) return;
       await fetch('/api/personas/' + btn.dataset.id, { method: 'DELETE' });
       if (selectedPersonaId === btn.dataset.id) {
         selectedPersonaId = '';
@@ -284,7 +303,7 @@ function renderPersonaSelector(personas) {
       '<input type="radio" name="persona" value="" ' + (selectedPersonaId === '' ? 'checked' : '') + ' />' +
       '<div class="persona-option-inner ai-option">' +
         '<span class="persona-option-icon">AI</span>' +
-        '<span>AI oluştursun</span>' +
+        '<span>' + t('persona.ai') + '</span>' +
       '</div>' +
     '</label>';
 
@@ -318,11 +337,11 @@ function renderPersonaSelector(personas) {
 function updateImageFieldState() {
   els.image.disabled = false;
   if (selectedPersonaId !== '' && els.image.files.length > 0) {
-    els.imageStatus.textContent = 'Kişi + ürün görseli birleştirilecek.';
+    i18n.set(els.imageStatus, 'image.willCompose');
   } else if (selectedPersonaId !== '') {
-    els.imageStatus.textContent = 'Kişi fotoğrafı ilk kare olarak kullanılacak. Ürün görseli de ekleyebilirsin.';
+    i18n.set(els.imageStatus, 'image.personaFrame');
   } else {
-    els.imageStatus.textContent = '';
+    i18n.raw(els.imageStatus, '');
   }
   resetCompose();
   updateCost();
@@ -332,6 +351,7 @@ async function refreshPersonas() {
   try {
     const r = await fetch('/api/personas');
     const personas = await r.json();
+    cachedPersonas = personas;
     renderPersonaList(personas);
     renderPersonaSelector(personas);
     updateImageFieldState();
@@ -345,22 +365,23 @@ els.image.addEventListener('change', async () => {
   if (!f) { uploadedImageUrl = null; updateImageFieldState(); return; }
 
   if (selectedPersonaId !== '') {
-    els.imageStatus.textContent = 'Kişi + ürün görseli birleştirilecek. "Üret" veya "Yeniden Üret" butonunu kullan.';
+    i18n.set(els.imageStatus, 'image.willComposeHint');
     uploadedImageUrl = null;
     updateCost();
     showComposeButton();
     return;
   }
 
-  els.imageStatus.textContent = 'Yükleniyor...';
+  i18n.set(els.imageStatus, 'image.uploading');
   const fd = new FormData();
   fd.append('file', f);
   try {
     const r = await fetch('/api/upload', { method: 'POST', body: fd });
     const j = await r.json();
-    if (j.url) { uploadedImageUrl = j.url; els.imageStatus.textContent = 'Yüklendi ✓ (image-to-video kullanılacak)'; }
-    else { els.imageStatus.textContent = 'Yükleme hatası: ' + (j.error || 'bilinmeyen'); }
-  } catch (e) { els.imageStatus.textContent = 'Yükleme hatası: ' + e.message; }
+    if (j.url) { uploadedImageUrl = j.url; i18n.set(els.imageStatus, 'image.uploaded'); }
+    else if (j.error) { i18n.set(els.imageStatus, 'image.uploadError', { error: j.error }); }
+    else { i18n.set(els.imageStatus, 'image.uploadErrorUnknown'); }
+  } catch (e) { i18n.set(els.imageStatus, 'image.uploadError', { error: e.message }); }
   updateCost();
 });
 
@@ -370,14 +391,14 @@ function resetCompose() {
   composeApproved = false;
   els.composePreview.style.display = 'none';
   els.composeImage.src = '';
-  els.composeMsg.textContent = '';
+  i18n.raw(els.composeMsg, '');
 }
 
 function showComposeButton() {
   if (selectedPersonaId !== '' && els.image.files.length > 0) {
     els.composePreview.style.display = 'block';
     els.composeImage.src = '';
-    els.composeMsg.textContent = 'Görselleri birleştirmek için "Yeniden Üret" veya üretim öncesi otomatik birleştirilir.';
+    i18n.set(els.composeMsg, 'compose.hint');
     composeApproved = false;
   }
 }
@@ -385,7 +406,7 @@ function showComposeButton() {
 async function runCompose() {
   if (!selectedPersonaId || !els.image.files[0]) return;
   els.composePreview.style.display = 'block';
-  els.composeMsg.textContent = 'Birleştiriliyor...';
+  i18n.set(els.composeMsg, 'compose.merging');
   els.composeMsg.className = 'msg';
   els.composeApproveBtn.disabled = true;
   els.composeRetryBtn.disabled = true;
@@ -401,14 +422,14 @@ async function runCompose() {
       composedImageUrl = j.url;
       composeApproved = false;
       els.composeImage.src = j.url;
-      els.composeMsg.textContent = 'Görsel hazır. Beğenirsen "Onayla", yoksa "Yeniden Üret".';
+      i18n.set(els.composeMsg, 'compose.ready');
       els.composeMsg.className = 'msg success';
     } else {
-      els.composeMsg.textContent = j.error || 'Birleştirme hatası';
+      if (j.error) i18n.raw(els.composeMsg, j.error); else i18n.set(els.composeMsg, 'compose.error');
       els.composeMsg.className = 'msg error';
     }
   } catch (e) {
-    els.composeMsg.textContent = e.message;
+    i18n.raw(els.composeMsg, e.message);
     els.composeMsg.className = 'msg error';
   } finally {
     els.composeApproveBtn.disabled = false;
@@ -419,7 +440,7 @@ async function runCompose() {
 els.composeApproveBtn.addEventListener('click', async () => {
   if (!composedImageUrl) return;
   composeApproved = true;
-  els.composeMsg.textContent = 'Onaylandı ✓ Video üretimi başlatılıyor...';
+  i18n.set(els.composeMsg, 'compose.approved');
   els.composeMsg.className = 'msg success';
   // Auto-trigger produce after compose approval
   await submitProduce();
@@ -438,7 +459,7 @@ let produceConfirmTimer = null;
 async function submitProduce() {
   const product = els.product.value.trim();
   if (!product) {
-    showProduceError('Ürün/marka zorunlu. "Oluştur" sekmesinden doldur.');
+    showProduceErrorKey('produce.productRequired');
     // Switch to create tab so user sees the field
     document.querySelector('[data-tab="create"]').click();
     els.product.focus();
@@ -446,8 +467,8 @@ async function submitProduce() {
   }
 
   els.produceBtn.disabled = true;
-  els.produceBtn.textContent = 'Gönderiliyor...';
-  showProduceMsg('Üretim gönderiliyor...', '');
+  i18n.set(els.produceBtn, 'produce.sending');
+  showProduceMsg('produce.submitting');
   try {
     const body = {
       product,
@@ -464,17 +485,17 @@ async function submitProduce() {
     const r = await fetch('/api/produce', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (j.jobId) {
-      showProduceMsg('Üretim kuyruğa alındı (id: ' + j.jobId.slice(0,6) + ')', 'success');
+      showProduceMsg('produce.queued', { id: j.jobId.slice(0,6) }, 'success');
       resetCompose();
       await refreshJobs();
     } else {
-      showProduceError(j.error || 'Bilinmeyen hata');
+      if (j.error) showProduceError(j.error); else showProduceErrorKey('produce.unknownError');
     }
   } catch (e) {
     showProduceError(e.message);
   } finally {
     els.produceBtn.disabled = false;
-    els.produceBtn.textContent = 'Video Oluştur';
+    i18n.set(els.produceBtn, 'produce.button');
     produceConfirmPending = false;
   }
 }
@@ -483,31 +504,31 @@ els.produceBtn.addEventListener('click', async () => {
   // If compose is needed but not done yet
   if (needsCompose() && !composeApproved) {
     if (!composedImageUrl) {
-      showProduceMsg('Görseller birleştiriliyor...', '');
+      showProduceMsg('produce.composing');
       els.produceBtn.disabled = true;
-      els.produceBtn.textContent = 'Birleştiriliyor...';
+      i18n.set(els.produceBtn, 'compose.merging');
       await runCompose();
       els.produceBtn.disabled = false;
-      els.produceBtn.textContent = 'Video Oluştur';
+      i18n.set(els.produceBtn, 'produce.button');
       if (!composedImageUrl) return;
     }
-    showProduceMsg('Birleştirilen görseli onaylayın (sağ paneldeki "Onayla" butonu).', '');
+    showProduceMsg('produce.approveCompose');
     return;
   }
 
   // Two-step confirmation: first click → "Onayla: $X.XX", second click → submit
   if (!produceConfirmPending) {
     produceConfirmPending = true;
-    els.produceBtn.textContent = 'Onayla: ' + els.costTotal.textContent.trim();
+    i18n.set(els.produceBtn, 'produce.confirm', { cost: els.costTotal.textContent.trim() });
     els.produceBtn.classList.add('confirm-state');
-    showProduceMsg('Üretimi başlatmak için tekrar tıkla.', '');
+    showProduceMsg('produce.confirmHint');
     // Auto-reset after 5 seconds if not confirmed
     clearTimeout(produceConfirmTimer);
     produceConfirmTimer = setTimeout(() => {
       produceConfirmPending = false;
-      els.produceBtn.textContent = 'Video Oluştur';
+      i18n.set(els.produceBtn, 'produce.button');
       els.produceBtn.classList.remove('confirm-state');
-      els.produceMsg.textContent = '';
+      i18n.raw(els.produceMsg, '');
     }, 5000);
     return;
   }
@@ -520,16 +541,9 @@ els.produceBtn.addEventListener('click', async () => {
 });
 
 // === Jobs ===
-const STATUS_LABELS = {
-  queued: 'Kuyrukta',
-  generating: 'Üretiliyor',
-  subtitling: 'Altyazı ekleniyor',
-  completed: 'Hazır',
-  partial: 'Kısmi (altyazısız)',
-  rejected: 'Reddedildi (para kesilmedi)',
-  mcp_error: 'fal hazır, sunucu hatası',
-  error: 'Hata'
-};
+function statusLabel(status) {
+  return i18n.has('status.' + status) ? t('status.' + status) : status;
+}
 
 const STATUS_ICONS = {
   queued: '⏳',
@@ -545,31 +559,31 @@ const STATUS_ICONS = {
 function timeAgo(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime();
   const secs = Math.floor(diff / 1000);
-  if (secs < 60) return 'az önce';
+  if (secs < 60) return t('time.now');
   const mins = Math.floor(secs / 60);
-  if (mins < 60) return mins + ' dk önce';
+  if (mins < 60) return t('time.min', { n: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return hours + ' sa önce';
+  if (hours < 24) return t('time.hour', { n: hours });
   const days = Math.floor(hours / 24);
-  return days + ' gün önce';
+  return t('time.day', { n: days });
 }
 
 function renderJobs(jobs) {
-  if (!jobs.length) { els.jobs.innerHTML = '<div class="empty">Henüz üretim yok.</div>'; return; }
+  if (!jobs.length) { els.jobs.innerHTML = '<div class="empty" data-i18n="jobs.empty">' + t('jobs.empty') + '</div>'; return; }
   els.jobs.innerHTML = jobs.map(j => {
     const videoUrl = j.subtitledUrl || j.videoUrl;
     const videoBlock = videoUrl
       ? '<div class="job-video"><video src="' + videoUrl + '" controls preload="metadata"></video></div>'
-      : '<div class="job-video">' + (j.status === 'generating' ? '⏳ üretiliyor...' : j.status === 'subtitling' ? '✍️ altyazı...' : (STATUS_LABELS[j.status] || j.status)) + '</div>';
+      : '<div class="job-video">' + (j.status === 'generating' ? t('jobs.generating') : j.status === 'subtitling' ? t('jobs.subtitling') : statusLabel(j.status)) + '</div>';
     const errorBlock = j.error ? '<div class="job-error">' + j.error + '</div>' : '';
-    const downloadBtn = videoUrl ? '<a href="' + videoUrl + '" download="' + (j.product || 'video') + '-' + j.id.slice(0,6) + '.mp4">İndir</a>' : '';
-    const openBtn = videoUrl ? '<a href="' + videoUrl + '" target="_blank">Aç</a>' : '';
+    const downloadBtn = videoUrl ? '<a href="' + videoUrl + '" download="' + (j.product || 'video') + '-' + j.id.slice(0,6) + '.mp4">' + t('jobs.download') + '</a>' : '';
+    const openBtn = videoUrl ? '<a href="' + videoUrl + '" target="_blank">' + t('jobs.open') + '</a>' : '';
     const personaTag = j.personaName ? '<span class="tag">' + escapeHtml(j.personaName) + '</span>' : '<span class="tag">AI</span>';
     return '<div class="job-card">' +
       videoBlock +
       '<div class="job-meta">' +
-        '<div class="title">' + escapeHtml(j.product || 'Ürün') + '</div>' +
-        '<span class="status ' + j.status + '">' + (STATUS_LABELS[j.status] || j.status) + '</span>' +
+        '<div class="title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
+        '<span class="status ' + j.status + '">' + statusLabel(j.status) + '</span>' +
         '<div class="tags">' +
           personaTag +
           '<span class="tag">' + j.style + '</span>' +
@@ -581,13 +595,13 @@ function renderJobs(jobs) {
       errorBlock +
       '<div class="job-actions">' +
         openBtn + downloadBtn +
-        '<button class="delete" data-id="' + j.id + '">Sil</button>' +
+        '<button class="delete" data-id="' + j.id + '">' + t('jobs.delete') + '</button>' +
       '</div>' +
     '</div>';
   }).join('');
   els.jobs.querySelectorAll('button.delete').forEach(b => {
     b.addEventListener('click', async () => {
-      if (!confirm('Bu üretimi listeden silmek istiyor musun?')) return;
+      if (!confirm(t('jobs.confirmDelete'))) return;
       await fetch('/api/jobs/' + b.dataset.id, { method: 'DELETE' });
       refreshJobs();
     });
@@ -595,18 +609,18 @@ function renderJobs(jobs) {
 }
 
 function renderActivity(jobs) {
-  els.activityCount.innerHTML = '<span>' + jobs.length + '</span><span class="activity-count-label">üretim</span>';
+  els.activityCount.innerHTML = '<span>' + jobs.length + '</span><span class="activity-count-label">' + t('activity.countLabel') + '</span>';
 
   if (!jobs.length) {
-    els.activity.innerHTML = '<div class="empty">Henüz aktivite yok.</div>';
+    els.activity.innerHTML = '<div class="empty" data-i18n="activity.empty">' + t('activity.empty') + '</div>';
     return;
   }
   els.activity.innerHTML = jobs.map(j => {
     const icon = STATUS_ICONS[j.status] || '●';
     return '<div class="activity-card status-' + j.status + '">' +
       '<div class="activity-time">' + timeAgo(j.createdAt) + '</div>' +
-      '<div class="activity-card-title">' + escapeHtml(j.product || 'Ürün') + '</div>' +
-      '<div class="activity-card-status">' + icon + ' ' + (STATUS_LABELS[j.status] || j.status) + '</div>' +
+      '<div class="activity-card-title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
+      '<div class="activity-card-status">' + icon + ' ' + statusLabel(j.status) + '</div>' +
       '<div class="activity-tags">' +
         '<span class="activity-tag">' + j.style + '</span>' +
         '<span class="activity-tag">' + j.duration + (/^\d+$/.test(j.duration) ? 's' : '') + '</span>' +
@@ -621,6 +635,7 @@ async function refreshJobs() {
   try {
     const r = await fetch('/api/jobs');
     const jobs = await r.json();
+    cachedJobs = jobs;
     renderJobs(jobs);
     renderActivity(jobs);
     // Refresh balance when any job status changes (completion spends credits)
@@ -636,11 +651,23 @@ function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
 }
 
-// === Init ===
-checkHealth();
-loadLanguages();
-refreshBalance();
-updateCost();
-refreshPersonas();
-refreshJobs();
-setInterval(refreshJobs, 5000);
+// === Interface language switch: re-render everything that was built from JS ===
+document.addEventListener('i18n:change', () => {
+  renderCostBreakdown();
+  renderPersonaList(cachedPersonas);
+  renderPersonaSelector(cachedPersonas);
+  renderJobs(cachedJobs);
+  renderActivity(cachedJobs);
+});
+
+// === Init (after translations are loaded) ===
+i18n.ready.then(() => {
+  renderCostBreakdown();
+  checkHealth();
+  loadLanguages();
+  refreshBalance();
+  updateCost();
+  refreshPersonas();
+  refreshJobs();
+  setInterval(refreshJobs, 5000);
+});

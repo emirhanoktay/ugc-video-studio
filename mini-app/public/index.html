@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>UGC Video Studio — Local</title>
+<title data-i18n="meta.title">UGC Video Studio — Local</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -19,9 +19,14 @@
   <div class="header-right">
     <div id="balancePill" class="balance-pill" style="display:none">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 100 4 2 2 0 000-4z"/></svg>
-      <span>Bakiye: </span><strong id="balanceAmount">…</strong>
+      <span data-i18n="header.balance">Bakiye: </span><strong id="balanceAmount">…</strong>
     </div>
     <div id="health" class="health">…</div>
+    <div class="lang-switch" role="group" data-i18n-title="header.langSwitchTitle" title="Arayüz dili">
+      <button type="button" data-lang="tr" class="active" aria-pressed="true">TR</button>
+      <span class="lang-sep">|</span>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
   </div>
 </header>
 
@@ -38,55 +43,55 @@
       </div>
       <strong id="costTotal" class="cost-amount">$ 1<span class="cost-dec">.21</span></strong>
     </div>
-    <small id="costBreakdown" class="cost-breakdown">video $1.20 + altyazı $0.01</small>
+    <small id="costBreakdown" class="cost-breakdown"></small>
   </section>
 
   <!-- Pill Selector Bar -->
   <section class="pill-bar">
     <div class="pill pill-green pill-select">
       <select id="style">
-        <option value="samimi-itiraf">Samimi İtiraf</option>
-        <option value="heyecanli-kesif">Heyecanlı Keşif</option>
-        <option value="problem-cozum">Problem–Çözüm</option>
-        <option value="sokak-roportaji">Sokak Röportajı</option>
-        <option value="luks-estetik">Lüks / Estetik</option>
-        <option value="komik-eglenceli">Komik / Eğlenceli</option>
-        <option value="uzman-tavsiyesi">Uzman Tavsiyesi</option>
-        <option value="once-sonra">Önce–Sonra</option>
+        <option value="samimi-itiraf" data-i18n="style.samimi-itiraf">Samimi İtiraf</option>
+        <option value="heyecanli-kesif" data-i18n="style.heyecanli-kesif">Heyecanlı Keşif</option>
+        <option value="problem-cozum" data-i18n="style.problem-cozum">Problem–Çözüm</option>
+        <option value="sokak-roportaji" data-i18n="style.sokak-roportaji">Sokak Röportajı</option>
+        <option value="luks-estetik" data-i18n="style.luks-estetik">Lüks / Estetik</option>
+        <option value="komik-eglenceli" data-i18n="style.komik-eglenceli">Komik / Eğlenceli</option>
+        <option value="uzman-tavsiyesi" data-i18n="style.uzman-tavsiyesi">Uzman Tavsiyesi</option>
+        <option value="once-sonra" data-i18n="style.once-sonra">Önce–Sonra</option>
       </select>
-      <span class="pill-label">Tarz</span>
+      <span class="pill-label" data-i18n="form.style">Tarz</span>
     </div>
 
     <div class="pill pill-yellow pill-select">
       <select id="duration">
-        <option value="4s">4 sn</option>
-        <option value="6s">6 sn</option>
-        <option value="8s" selected>8 sn</option>
-        <option value="10">10 sn</option>
-        <option value="12">12 sn</option>
-        <option value="15">15 sn</option>
+        <option value="4s" data-i18n="duration.seconds" data-i18n-vars='{"n":4}'>4 sn</option>
+        <option value="6s" data-i18n="duration.seconds" data-i18n-vars='{"n":6}'>6 sn</option>
+        <option value="8s" selected data-i18n="duration.seconds" data-i18n-vars='{"n":8}'>8 sn</option>
+        <option value="10" data-i18n="duration.seconds" data-i18n-vars='{"n":10}'>10 sn</option>
+        <option value="12" data-i18n="duration.seconds" data-i18n-vars='{"n":12}'>12 sn</option>
+        <option value="15" data-i18n="duration.seconds" data-i18n-vars='{"n":15}'>15 sn</option>
       </select>
-      <span class="pill-label">Süre</span>
+      <span class="pill-label" data-i18n="form.duration">Süre</span>
     </div>
 
     <div class="pill pill-lilac pill-select">
       <select id="level">
-        <option value="ekonomik">Ekonomik</option>
-        <option value="standart" selected>Standart</option>
-        <option value="premium">Premium</option>
+        <option value="ekonomik" data-i18n="level.ekonomik">Ekonomik</option>
+        <option value="standart" selected data-i18n="level.standart">Standart</option>
+        <option value="premium" data-i18n="level.premium">Premium</option>
       </select>
-      <span class="pill-label">Kalite</span>
+      <span class="pill-label" data-i18n="form.level">Kalite</span>
     </div>
 
     <div class="pill pill-green pill-select">
       <select id="language"></select>
-      <span class="pill-label">Dil</span>
+      <span class="pill-label" data-i18n="form.videoLanguage">Dil</span>
     </div>
 
     <div class="pill-persona-wrap">
       <div class="pill pill-pink" id="personaPillBtn">
-        <span id="personaPillText" class="pill-persona-text">AI oluştursun</span>
-        <span class="pill-label">Kişi</span>
+        <span id="personaPillText" class="pill-persona-text" data-i18n="persona.ai">AI oluştursun</span>
+        <span class="pill-label" data-i18n="form.persona">Kişi</span>
       </div>
       <div id="personaDropdown" class="persona-dropdown" style="display:none">
         <div id="personaSelector" class="persona-selector"></div>
@@ -95,7 +100,7 @@
 
     <div class="pill-spacer"></div>
 
-    <button id="produceBtn" class="produce-btn">Video Oluştur</button>
+    <button id="produceBtn" class="produce-btn" data-i18n="produce.button">Video Oluştur</button>
   </section>
 
   <div id="languageNote" class="msg produce-msg" style="display:none"></div>
@@ -106,32 +111,32 @@
     <!-- Left: Tabbed Card -->
     <section class="card card-left">
       <div class="tab-header">
-        <button class="tab active" data-tab="create">Oluştur</button>
-        <button class="tab" data-tab="videos">Videolarım</button>
-        <button class="tab" data-tab="personas">Kişiler</button>
+        <button class="tab active" data-tab="create" data-i18n="tabs.create">Oluştur</button>
+        <button class="tab" data-tab="videos" data-i18n="tabs.videos">Videolarım</button>
+        <button class="tab" data-tab="personas" data-i18n="tabs.personas">Kişiler</button>
       </div>
 
       <!-- Oluştur -->
       <div class="tab-pane active" id="tab-create">
-        <label>Ürün / marka *
-          <input id="product" type="text" placeholder="Örn: Glowly yüz serumu" />
+        <label><span data-i18n="form.product">Ürün / marka *</span>
+          <input id="product" type="text" placeholder="Örn: Glowly yüz serumu" data-i18n-placeholder="form.product.placeholder" />
         </label>
-        <label>Öne çıkacak fayda
-          <input id="benefit" type="text" placeholder="Örn: kuru cildi 3 haftada parlatır" />
+        <label><span data-i18n="form.benefit">Öne çıkacak fayda</span>
+          <input id="benefit" type="text" placeholder="Örn: kuru cildi 3 haftada parlatır" data-i18n-placeholder="form.benefit.placeholder" />
         </label>
-        <label>Ürün görseli (opsiyonel)
+        <label><span data-i18n="form.image">Ürün görseli (opsiyonel)</span>
           <input id="image" type="file" accept="image/*" />
-          <small id="imageStatus" class="hint">Kişi + ürün görseli birlikte seçilirse otomatik birleştirilir.</small>
+          <small id="imageStatus" class="hint" data-i18n="form.image.hint">Kişi + ürün görseli birlikte seçilirse otomatik birleştirilir.</small>
         </label>
-        <label>Diyalog (opsiyonel — boşsa AI yazar)
-          <textarea id="dialog" rows="3" placeholder="Örn: Cildim hep matlaşıyordu. Bunu 3 haftadır kullanıyorum — sabah aynaya bakmak keyif artık."></textarea>
+        <label><span data-i18n="form.dialog">Diyalog (opsiyonel — boşsa AI yazar)</span>
+          <textarea id="dialog" rows="3" data-i18n-placeholder="form.dialog.placeholder" placeholder="Örn: Cildim hep matlaşıyordu. Bunu 3 haftadır kullanıyorum — sabah aynaya bakmak keyif artık."></textarea>
         </label>
       </div>
 
       <!-- Videolarım -->
       <div class="tab-pane" id="tab-videos" style="display:none">
         <div id="jobs" class="jobs">
-          <div class="empty">Henüz üretim yok.</div>
+          <div class="empty" data-i18n="jobs.empty">Henüz üretim yok.</div>
         </div>
       </div>
 
@@ -139,17 +144,17 @@
       <div class="tab-pane" id="tab-personas" style="display:none">
         <div class="persona-form">
           <div class="row">
-            <input id="personaName" type="text" placeholder="İsim" />
+            <input id="personaName" type="text" placeholder="İsim" data-i18n-placeholder="persona.name" />
             <label class="persona-photo-label">
               <input id="personaPhoto" type="file" accept="image/*" />
-              <span class="persona-photo-btn">Fotoğraf</span>
+              <span class="persona-photo-btn" data-i18n="persona.photo">Fotoğraf</span>
             </label>
-            <button id="personaSaveBtn" class="btn-sm">Kaydet</button>
+            <button id="personaSaveBtn" class="btn-sm" data-i18n="persona.save">Kaydet</button>
           </div>
           <div id="personaMsg" class="msg"></div>
         </div>
         <div id="personaList" class="persona-list">
-          <div class="empty">Henüz kişi eklenmedi.</div>
+          <div class="empty" data-i18n="persona.empty">Henüz kişi eklenmedi.</div>
         </div>
       </div>
     </section>
@@ -157,36 +162,37 @@
     <!-- Right: Aktivite -->
     <section class="card card-right">
       <div class="activity-header">
-        <h2>Aktivite</h2>
+        <h2 data-i18n="activity.title">Aktivite</h2>
         <span id="activityCount" class="activity-count"></span>
       </div>
 
       <div id="composePreview" class="compose-preview" style="display:none">
         <div class="activity-card activity-compose">
-          <div class="activity-card-title">Görsel Birleştirme</div>
-          <img id="composeImage" src="" alt="Önizleme" />
+          <div class="activity-card-title" data-i18n="compose.title">Görsel Birleştirme</div>
+          <img id="composeImage" src="" alt="Önizleme" data-i18n-alt="compose.previewAlt" />
           <div class="compose-actions">
-            <button id="composeApproveBtn" class="btn-sm">Onayla</button>
-            <button id="composeRetryBtn" class="btn-sm btn-outline">Yeniden Üret</button>
+            <button id="composeApproveBtn" class="btn-sm" data-i18n="compose.approve">Onayla</button>
+            <button id="composeRetryBtn" class="btn-sm btn-outline" data-i18n="compose.retry">Yeniden Üret</button>
           </div>
           <div id="composeMsg" class="msg"></div>
         </div>
       </div>
 
       <div id="activity" class="activity">
-        <div class="empty">Henüz aktivite yok.</div>
+        <div class="empty" data-i18n="activity.empty">Henüz aktivite yok.</div>
       </div>
     </section>
   </div>
 </main>
 
 <footer>
-  <small>
+  <small data-i18n-html="footer.text">
     Modeller: Veo 3.1 (Lite/Fast/Standart), Seedance 2.0 Fast, auto-subtitle.
     fal.ai üzerinden çalışır. API key <code>.env</code>'den okunur.
   </small>
 </footer>
 
+<script src="/i18n.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
