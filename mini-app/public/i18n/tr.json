@@ -16,7 +16,7 @@
   "form.duration": "Süre",
   "form.level": "Kalite",
   "form.videoLanguage": "Video dili",
-  "form.persona": "Kişi",
+  "form.personaPick": "Kişi seç",
   "form.longVideoNote": "8 sn üstü videolar şimdilik yalnızca Türkçe üretilebilir (diğer diller bu modelde henüz doğrulanmadı).",
   "form.product": "Ürün / marka *",
   "form.product.placeholder": "Örn: Glowly yüz serumu",
@@ -46,6 +46,18 @@
   "tabs.videos": "Videolarım",
   "tabs.personas": "Kişiler",
 
+  "page.create": "Yeni video oluştur",
+  "page.videos": "Videolarım",
+  "page.personas": "Kişiler",
+
+  "upload.cta": "Ürün görseli seç veya sürükle",
+  "upload.optional": "opsiyonel",
+  "upload.clear": "Görseli kaldır",
+
+  "preview.title": "Önizleme",
+  "summary.cost": "Tahmini maliyet",
+  "videos.title": "Tüm üretimler",
+
   "produce.button": "Video Oluştur",
   "produce.sending": "Gönderiliyor...",
   "produce.confirm": "Onayla: {cost}",
@@ -60,7 +72,9 @@
   "balance.insufficient": "Yetersiz bakiye (${balance}). Tahmini maliyet: ${cost}",
 
   "persona.ai": "AI oluştursun",
-  "persona.default": "Kişi",
+  "persona.manage": "Kişileri yönet",
+  "persona.addTitle": "Yeni kişi ekle",
+  "persona.listTitle": "Kayıtlı kişiler",
   "persona.name": "İsim",
   "persona.photo": "Fotoğraf",
   "persona.save": "Kaydet",

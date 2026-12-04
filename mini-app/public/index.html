@@ -11,186 +11,271 @@
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <span class="logo">🎬</span>
-    <span>UGC Video Studio <em>local</em></span>
-  </div>
-  <div class="header-right">
-    <div id="balancePill" class="balance-pill" style="display:none">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 100 4 2 2 0 000-4z"/></svg>
-      <span data-i18n="header.balance">Bakiye: </span><strong id="balanceAmount">…</strong>
-    </div>
-    <div id="health" class="health">…</div>
-    <div class="lang-switch" role="group" data-i18n-title="header.langSwitchTitle" title="Arayüz dili">
-      <button type="button" data-lang="tr" class="active" aria-pressed="true">TR</button>
-      <span class="lang-sep">|</span>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </div>
-</header>
-
-<main>
-  <!-- Cost Hero -->
-  <section class="hero">
-    <div class="cost-display">
-      <div class="cost-icon">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M12 6v12"/>
-          <path d="M9 9.5C9 8.12 10.34 7 12 7s3 1.12 3 2.5-1.34 2.5-3 2.5-3 1.12-3 2.5 1.34 2.5 3 2.5"/>
-        </svg>
-      </div>
-      <strong id="costTotal" class="cost-amount">$ 1<span class="cost-dec">.21</span></strong>
-    </div>
-    <small id="costBreakdown" class="cost-breakdown"></small>
-  </section>
-
-  <!-- Pill Selector Bar -->
-  <section class="pill-bar">
-    <div class="pill pill-green pill-select">
-      <select id="style">
-        <option value="samimi-itiraf" data-i18n="style.samimi-itiraf">Samimi İtiraf</option>
-        <option value="heyecanli-kesif" data-i18n="style.heyecanli-kesif">Heyecanlı Keşif</option>
-        <option value="problem-cozum" data-i18n="style.problem-cozum">Problem–Çözüm</option>
-        <option value="sokak-roportaji" data-i18n="style.sokak-roportaji">Sokak Röportajı</option>
-        <option value="luks-estetik" data-i18n="style.luks-estetik">Lüks / Estetik</option>
-        <option value="komik-eglenceli" data-i18n="style.komik-eglenceli">Komik / Eğlenceli</option>
-        <option value="uzman-tavsiyesi" data-i18n="style.uzman-tavsiyesi">Uzman Tavsiyesi</option>
-        <option value="once-sonra" data-i18n="style.once-sonra">Önce–Sonra</option>
-      </select>
-      <span class="pill-label" data-i18n="form.style">Tarz</span>
+<div class="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      </span>
+      <span class="brand-name">UGC Video Studio</span>
     </div>
 
-    <div class="pill pill-yellow pill-select">
-      <select id="duration">
-        <option value="4s" data-i18n="duration.seconds" data-i18n-vars='{"n":4}'>4 sn</option>
-        <option value="6s" data-i18n="duration.seconds" data-i18n-vars='{"n":6}'>6 sn</option>
-        <option value="8s" selected data-i18n="duration.seconds" data-i18n-vars='{"n":8}'>8 sn</option>
-        <option value="10" data-i18n="duration.seconds" data-i18n-vars='{"n":10}'>10 sn</option>
-        <option value="12" data-i18n="duration.seconds" data-i18n-vars='{"n":12}'>12 sn</option>
-        <option value="15" data-i18n="duration.seconds" data-i18n-vars='{"n":15}'>15 sn</option>
-      </select>
-      <span class="pill-label" data-i18n="form.duration">Süre</span>
+    <nav class="nav">
+      <button type="button" class="nav-item active" data-tab="create" aria-current="page" data-i18n-title="tabs.create" title="Oluştur">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+        <span class="nav-label" data-i18n="tabs.create">Oluştur</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="videos" data-i18n-title="tabs.videos" title="Videolarım">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>
+        <span class="nav-label" data-i18n="tabs.videos">Videolarım</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="personas" data-i18n-title="tabs.personas" title="Kişiler">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg>
+        <span class="nav-label" data-i18n="tabs.personas">Kişiler</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <small data-i18n-html="footer.text">Modeller: Veo 3.1 (Lite/Fast/Standart), Seedance 2.0 Fast, auto-subtitle. fal.ai üzerinden çalışır. API key <code>.env</code>'den okunur.</small>
     </div>
+  </aside>
 
-    <div class="pill pill-lilac pill-select">
-      <select id="level">
-        <option value="ekonomik" data-i18n="level.ekonomik">Ekonomik</option>
-        <option value="standart" selected data-i18n="level.standart">Standart</option>
-        <option value="premium" data-i18n="level.premium">Premium</option>
-      </select>
-      <span class="pill-label" data-i18n="form.level">Kalite</span>
-    </div>
-
-    <div class="pill pill-green pill-select">
-      <select id="language"></select>
-      <span class="pill-label" data-i18n="form.videoLanguage">Dil</span>
-    </div>
-
-    <div class="pill-persona-wrap">
-      <div class="pill pill-pink" id="personaPillBtn">
-        <span id="personaPillText" class="pill-persona-text" data-i18n="persona.ai">AI oluştursun</span>
-        <span class="pill-label" data-i18n="form.persona">Kişi</span>
-      </div>
-      <div id="personaDropdown" class="persona-dropdown" style="display:none">
-        <div id="personaSelector" class="persona-selector"></div>
-      </div>
-    </div>
-
-    <div class="pill-spacer"></div>
-
-    <button id="produceBtn" class="produce-btn" data-i18n="produce.button">Video Oluştur</button>
-  </section>
-
-  <div id="languageNote" class="msg produce-msg" style="display:none"></div>
-  <div id="produceMsg" class="msg produce-msg"></div>
-
-  <!-- Two-Column Panels -->
-  <div class="panels">
-    <!-- Left: Tabbed Card -->
-    <section class="card card-left">
-      <div class="tab-header">
-        <button class="tab active" data-tab="create" data-i18n="tabs.create">Oluştur</button>
-        <button class="tab" data-tab="videos" data-i18n="tabs.videos">Videolarım</button>
-        <button class="tab" data-tab="personas" data-i18n="tabs.personas">Kişiler</button>
-      </div>
-
-      <!-- Oluştur -->
-      <div class="tab-pane active" id="tab-create">
-        <label><span data-i18n="form.product">Ürün / marka *</span>
-          <input id="product" type="text" placeholder="Örn: Glowly yüz serumu" data-i18n-placeholder="form.product.placeholder" />
-        </label>
-        <label><span data-i18n="form.benefit">Öne çıkacak fayda</span>
-          <input id="benefit" type="text" placeholder="Örn: kuru cildi 3 haftada parlatır" data-i18n-placeholder="form.benefit.placeholder" />
-        </label>
-        <label><span data-i18n="form.image">Ürün görseli (opsiyonel)</span>
-          <input id="image" type="file" accept="image/*" />
-          <small id="imageStatus" class="hint" data-i18n="form.image.hint">Kişi + ürün görseli birlikte seçilirse otomatik birleştirilir.</small>
-        </label>
-        <label><span data-i18n="form.dialog">Diyalog (opsiyonel — boşsa AI yazar)</span>
-          <textarea id="dialog" rows="3" data-i18n-placeholder="form.dialog.placeholder" placeholder="Örn: Cildim hep matlaşıyordu. Bunu 3 haftadır kullanıyorum — sabah aynaya bakmak keyif artık."></textarea>
-        </label>
-      </div>
-
-      <!-- Videolarım -->
-      <div class="tab-pane" id="tab-videos" style="display:none">
-        <div id="jobs" class="jobs">
-          <div class="empty" data-i18n="jobs.empty">Henüz üretim yok.</div>
+  <!-- ===== Main column ===== -->
+  <div class="main-col">
+    <header class="topbar">
+      <h1 id="pageTitle" class="page-title" data-i18n="page.create">Yeni video oluştur</h1>
+      <div class="topbar-right">
+        <div id="health" class="health">…</div>
+        <div id="balancePill" class="balance-pill" style="display:none">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 100 4 2 2 0 000-4z"/></svg>
+          <span data-i18n="header.balance">Bakiye: </span><strong id="balanceAmount">…</strong>
+        </div>
+        <div class="lang-switch" role="group" data-i18n-title="header.langSwitchTitle" title="Arayüz dili">
+          <button type="button" data-lang="tr" class="active" aria-pressed="true">TR</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
         </div>
       </div>
+    </header>
 
-      <!-- Kişiler -->
-      <div class="tab-pane" id="tab-personas" style="display:none">
-        <div class="persona-form">
+    <main class="content">
+      <!-- ===== Create page ===== -->
+      <section class="page active" id="tab-create">
+        <div class="create-grid">
+          <!-- Form card -->
+          <section class="card form-card">
+            <div class="form-top">
+              <div class="upload">
+                <div class="upload-zone">
+                  <label class="upload-drop" id="uploadDrop">
+                    <input id="image" class="upload-input" type="file" accept="image/*" aria-describedby="imageStatus" />
+                    <svg class="icon upload-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><path d="M12 12v8"/><path d="M8.5 15.5L12 12l3.5 3.5"/></svg>
+                    <span class="upload-title" data-i18n="upload.cta">Ürün görseli seç veya sürükle</span>
+                    <span class="upload-sub" data-i18n="upload.optional">opsiyonel</span>
+                  </label>
+                  <div class="upload-thumb" id="imageThumb" hidden>
+                    <img id="imagePreview" src="" alt="Ürün görseli (opsiyonel)" data-i18n-alt="form.image" />
+                    <button type="button" id="imageClear" class="upload-clear" data-i18n-title="upload.clear" title="Görseli kaldır">
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <small id="imageStatus" class="hint" data-i18n="form.image.hint">Kişi + ürün görseli birlikte seçilirse otomatik birleştirilir.</small>
+              </div>
+
+              <div class="fields">
+                <label class="field">
+                  <span class="field-label" data-i18n="form.product">Ürün / marka *</span>
+                  <input id="product" type="text" required placeholder="Örn: Glowly yüz serumu" data-i18n-placeholder="form.product.placeholder" />
+                </label>
+                <label class="field">
+                  <span class="field-label" data-i18n="form.benefit">Öne çıkacak fayda</span>
+                  <input id="benefit" type="text" placeholder="Örn: kuru cildi 3 haftada parlatır" data-i18n-placeholder="form.benefit.placeholder" />
+                </label>
+                <label class="field">
+                  <span class="field-label" data-i18n="form.dialog">Diyalog (opsiyonel — boşsa AI yazar)</span>
+                  <textarea id="dialog" rows="3" data-i18n-placeholder="form.dialog.placeholder" placeholder="Örn: Cildim hep matlaşıyordu. Bunu 3 haftadır kullanıyorum — sabah aynaya bakmak keyif artık."></textarea>
+                </label>
+              </div>
+            </div>
+
+            <!-- Persona picker -->
+            <div class="form-section">
+              <div class="section-head">
+                <h2 class="section-title" id="personaPickTitle">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/></svg>
+                  <span data-i18n="form.personaPick">Kişi seç</span>
+                </h2>
+                <button type="button" class="link-btn" data-tab="personas">
+                  <span data-i18n="persona.manage">Kişileri yönet</span>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+              <div id="personaSelector" class="persona-row" role="radiogroup" aria-labelledby="personaPickTitle"></div>
+            </div>
+
+            <!-- Video settings -->
+            <div class="select-row">
+              <label class="select-box">
+                <span class="select-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                  <span data-i18n="form.videoLanguage">Video dili</span>
+                </span>
+                <select id="language"></select>
+              </label>
+
+              <label class="select-box">
+                <span class="select-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+                  <span data-i18n="form.style">Tarz</span>
+                </span>
+                <select id="style">
+                  <option value="samimi-itiraf" data-i18n="style.samimi-itiraf">Samimi İtiraf</option>
+                  <option value="heyecanli-kesif" data-i18n="style.heyecanli-kesif">Heyecanlı Keşif</option>
+                  <option value="problem-cozum" data-i18n="style.problem-cozum">Problem–Çözüm</option>
+                  <option value="sokak-roportaji" data-i18n="style.sokak-roportaji">Sokak Röportajı</option>
+                  <option value="luks-estetik" data-i18n="style.luks-estetik">Lüks / Estetik</option>
+                  <option value="komik-eglenceli" data-i18n="style.komik-eglenceli">Komik / Eğlenceli</option>
+                  <option value="uzman-tavsiyesi" data-i18n="style.uzman-tavsiyesi">Uzman Tavsiyesi</option>
+                  <option value="once-sonra" data-i18n="style.once-sonra">Önce–Sonra</option>
+                </select>
+              </label>
+
+              <label class="select-box">
+                <span class="select-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <span data-i18n="form.duration">Süre</span>
+                </span>
+                <select id="duration">
+                  <option value="4s" data-i18n="duration.seconds" data-i18n-vars='{"n":4}'>4 sn</option>
+                  <option value="6s" data-i18n="duration.seconds" data-i18n-vars='{"n":6}'>6 sn</option>
+                  <option value="8s" selected data-i18n="duration.seconds" data-i18n-vars='{"n":8}'>8 sn</option>
+                  <option value="10" data-i18n="duration.seconds" data-i18n-vars='{"n":10}'>10 sn</option>
+                  <option value="12" data-i18n="duration.seconds" data-i18n-vars='{"n":12}'>12 sn</option>
+                  <option value="15" data-i18n="duration.seconds" data-i18n-vars='{"n":15}'>15 sn</option>
+                </select>
+              </label>
+
+              <label class="select-box">
+                <span class="select-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18"/></svg>
+                  <span data-i18n="form.level">Kalite</span>
+                </span>
+                <select id="level">
+                  <option value="ekonomik" data-i18n="level.ekonomik">Ekonomik</option>
+                  <option value="standart" selected data-i18n="level.standart">Standart</option>
+                  <option value="premium" data-i18n="level.premium">Premium</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="languageNote" class="msg produce-msg" style="display:none"></div>
+
+            <button id="produceBtn" class="produce-btn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+              <span id="produceLabel" class="produce-label" data-i18n="produce.button">Video Oluştur</span>
+              <svg class="icon produce-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <div id="produceMsg" class="msg produce-msg" role="status"></div>
+          </section>
+
+          <!-- Right column -->
+          <aside class="side-col">
+            <section class="card preview-card">
+              <div class="card-head">
+                <h2 class="section-title">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg>
+                  <span data-i18n="preview.title">Önizleme</span>
+                </h2>
+              </div>
+
+              <div class="preview-body">
+                <!-- Reserved for stage 02 items 3–4 (production steps, video preview). Hidden while empty. -->
+                <div id="stageSlot" class="side-slot"></div>
+
+                <div id="composePreview" class="compose-preview" style="display:none">
+                  <div class="compose-title" data-i18n="compose.title">Görsel Birleştirme</div>
+                  <img id="composeImage" src="" alt="Önizleme" data-i18n-alt="compose.previewAlt" />
+                  <div class="compose-actions">
+                    <button id="composeApproveBtn" class="btn-sm" type="button" data-i18n="compose.approve">Onayla</button>
+                    <button id="composeRetryBtn" class="btn-sm btn-outline" type="button" data-i18n="compose.retry">Yeniden Üret</button>
+                  </div>
+                  <div id="composeMsg" class="msg" role="status"></div>
+                </div>
+              </div>
+
+              <div class="summary">
+                <div class="summary-line">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+                  <span id="summaryLine"></span>
+                </div>
+                <div class="cost-badge">
+                  <span class="cost-badge-label" data-i18n="summary.cost">Tahmini maliyet</span>
+                  <strong id="costTotal" class="cost-amount">$ 1<span class="cost-dec">.21</span></strong>
+                </div>
+                <small id="costBreakdown" class="cost-breakdown"></small>
+              </div>
+            </section>
+
+            <section class="card activity-panel">
+              <div class="card-head">
+                <h2 class="section-title" data-i18n="activity.title">Aktivite</h2>
+                <span id="activityCount" class="activity-count"></span>
+              </div>
+              <div id="activity" class="activity">
+                <div class="empty" data-i18n="activity.empty">Henüz aktivite yok.</div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===== My videos page ===== -->
+      <section class="page" id="tab-videos" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h2 class="section-title" data-i18n="videos.title">Tüm üretimler</h2>
+            <span id="jobsCount" class="count-pill"></span>
+          </div>
+          <div id="jobs" class="jobs">
+            <div class="empty" data-i18n="jobs.empty">Henüz üretim yok.</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===== People page ===== -->
+      <section class="page" id="tab-personas" hidden>
+        <section class="card persona-form">
+          <div class="card-head">
+            <h2 class="section-title" data-i18n="persona.addTitle">Yeni kişi ekle</h2>
+          </div>
           <div class="row">
             <input id="personaName" type="text" placeholder="İsim" data-i18n-placeholder="persona.name" />
             <label class="persona-photo-label">
               <input id="personaPhoto" type="file" accept="image/*" />
-              <span class="persona-photo-btn" data-i18n="persona.photo">Fotoğraf</span>
+              <span class="persona-photo-btn">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg>
+                <span data-i18n="persona.photo">Fotoğraf</span>
+              </span>
             </label>
-            <button id="personaSaveBtn" class="btn-sm" data-i18n="persona.save">Kaydet</button>
+            <button id="personaSaveBtn" class="btn-sm" type="button" data-i18n="persona.save">Kaydet</button>
           </div>
-          <div id="personaMsg" class="msg"></div>
-        </div>
-        <div id="personaList" class="persona-list">
-          <div class="empty" data-i18n="persona.empty">Henüz kişi eklenmedi.</div>
-        </div>
-      </div>
-    </section>
+          <div id="personaMsg" class="msg" role="status"></div>
+        </section>
 
-    <!-- Right: Aktivite -->
-    <section class="card card-right">
-      <div class="activity-header">
-        <h2 data-i18n="activity.title">Aktivite</h2>
-        <span id="activityCount" class="activity-count"></span>
-      </div>
-
-      <div id="composePreview" class="compose-preview" style="display:none">
-        <div class="activity-card activity-compose">
-          <div class="activity-card-title" data-i18n="compose.title">Görsel Birleştirme</div>
-          <img id="composeImage" src="" alt="Önizleme" data-i18n-alt="compose.previewAlt" />
-          <div class="compose-actions">
-            <button id="composeApproveBtn" class="btn-sm" data-i18n="compose.approve">Onayla</button>
-            <button id="composeRetryBtn" class="btn-sm btn-outline" data-i18n="compose.retry">Yeniden Üret</button>
+        <section class="card">
+          <div class="card-head">
+            <h2 class="section-title" data-i18n="persona.listTitle">Kayıtlı kişiler</h2>
           </div>
-          <div id="composeMsg" class="msg"></div>
-        </div>
-      </div>
-
-      <div id="activity" class="activity">
-        <div class="empty" data-i18n="activity.empty">Henüz aktivite yok.</div>
-      </div>
-    </section>
+          <div id="personaList" class="persona-list">
+            <div class="empty" data-i18n="persona.empty">Henüz kişi eklenmedi.</div>
+          </div>
+        </section>
+      </section>
+    </main>
   </div>
-</main>
-
-<footer>
-  <small data-i18n-html="footer.text">
-    Modeller: Veo 3.1 (Lite/Fast/Standart), Seedance 2.0 Fast, auto-subtitle.
-    fal.ai üzerinden çalışır. API key <code>.env</code>'den okunur.
-  </small>
-</footer>
+</div>
 
 <script src="/i18n.js"></script>
 <script src="/app.js"></script>

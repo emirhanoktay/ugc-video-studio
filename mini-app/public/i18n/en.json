@@ -16,7 +16,7 @@
   "form.duration": "Length",
   "form.level": "Quality",
   "form.videoLanguage": "Video language",
-  "form.persona": "Person",
+  "form.personaPick": "Choose a person",
   "form.longVideoNote": "Videos longer than 8 s can only be produced in Turkish for now (other languages are not yet verified on this model).",
   "form.product": "Product / brand *",
   "form.product.placeholder": "e.g. Glowly face serum",
@@ -46,6 +46,18 @@
   "tabs.videos": "My Videos",
   "tabs.personas": "People",
 
+  "page.create": "Create a new video",
+  "page.videos": "My Videos",
+  "page.personas": "People",
+
+  "upload.cta": "Choose or drop a product image",
+  "upload.optional": "optional",
+  "upload.clear": "Remove image",
+
+  "preview.title": "Preview",
+  "summary.cost": "Estimated cost",
+  "videos.title": "All productions",
+
   "produce.button": "Create Video",
   "produce.sending": "Sending...",
   "produce.confirm": "Confirm: {cost}",
@@ -60,7 +72,9 @@
   "balance.insufficient": "Insufficient balance (${balance}). Estimated cost: ${cost}",
 
   "persona.ai": "Let AI create",
-  "persona.default": "Person",
+  "persona.manage": "Manage people",
+  "persona.addTitle": "Add a new person",
+  "persona.listTitle": "Saved people",
   "persona.name": "Name",
   "persona.photo": "Photo",
   "persona.save": "Save",

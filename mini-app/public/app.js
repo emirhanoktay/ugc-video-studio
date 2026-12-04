@@ -28,13 +28,18 @@ const els = {
   composeApproveBtn: document.getElementById('composeApproveBtn'),
   composeRetryBtn: document.getElementById('composeRetryBtn'),
   composeMsg: document.getElementById('composeMsg'),
-  personaPillBtn: document.getElementById('personaPillBtn'),
-  personaPillText: document.getElementById('personaPillText'),
-  personaDropdown: document.getElementById('personaDropdown'),
   activity: document.getElementById('activity'),
   activityCount: document.getElementById('activityCount'),
   balancePill: document.getElementById('balancePill'),
-  balanceAmount: document.getElementById('balanceAmount')
+  balanceAmount: document.getElementById('balanceAmount'),
+  pageTitle: document.getElementById('pageTitle'),
+  produceLabel: document.getElementById('produceLabel'),
+  uploadDrop: document.getElementById('uploadDrop'),
+  imageThumb: document.getElementById('imageThumb'),
+  imagePreview: document.getElementById('imagePreview'),
+  imageClear: document.getElementById('imageClear'),
+  summaryLine: document.getElementById('summaryLine'),
+  jobsCount: document.getElementById('jobsCount')
 };
 
 let uploadedImageUrl = null;
@@ -47,42 +52,37 @@ let lastCost = { video: 1.2, subtitle: 0.01, compose: 0 };
 let cachedPersonas = [];
 let cachedJobs = [];
 
-// === Tabs ===
-document.querySelectorAll('.tab-header .tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    const target = tab.dataset.tab;
-    const card = tab.closest('.card');
-    card.querySelectorAll('.tab-header .tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    card.querySelectorAll('.tab-pane').forEach(p => { p.classList.remove('active'); p.style.display = 'none'; });
-    const pane = document.getElementById('tab-' + target);
-    if (pane) { pane.classList.add('active'); pane.style.display = 'block'; }
+// === Navigation (sidebar menu + any [data-tab] link) ===
+function showPage(target) {
+  document.querySelectorAll('.nav-item[data-tab]').forEach(item => {
+    const isActive = item.dataset.tab === target;
+    item.classList.toggle('active', isActive);
+    if (isActive) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
   });
+  document.querySelectorAll('.page').forEach(p => {
+    const isActive = p.id === 'tab-' + target;
+    p.classList.toggle('active', isActive);
+    p.hidden = !isActive;
+  });
+  i18n.set(els.pageTitle, 'page.' + target);
+}
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => showPage(btn.dataset.tab));
 });
 
-// === Persona pill dropdown ===
-els.personaPillBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const shown = els.personaDropdown.style.display !== 'none';
-  els.personaDropdown.style.display = shown ? 'none' : 'block';
-});
-document.addEventListener('click', (e) => {
-  if (!els.personaDropdown.contains(e.target) && !els.personaPillBtn.contains(e.target)) {
-    els.personaDropdown.style.display = 'none';
-  }
-});
-
-function updatePersonaPill() {
-  if (selectedPersonaId === '') {
-    i18n.set(els.personaPillText, 'persona.ai');
-  } else {
-    const card = els.personaList.querySelector('[data-id="' + selectedPersonaId + '"]');
-    if (card) {
-      const nameEl = card.querySelector('.persona-name');
-      if (nameEl) i18n.raw(els.personaPillText, nameEl.textContent);
-      else i18n.set(els.personaPillText, 'persona.default');
-    }
-  }
+// Persona photo fallback: if the photo cannot load, show the first letter of the name
+function attachPhotoFallbacks(root) {
+  root.querySelectorAll('img[data-fallback]').forEach(img => {
+    img.addEventListener('error', () => {
+      const span = document.createElement('span');
+      span.className = 'persona-initial';
+      span.textContent = img.dataset.fallback;
+      img.replaceWith(span);
+    }, { once: true });
+  });
+}
+function initialOf(name) {
+  return (String(name || '').trim().charAt(0) || '?').toLocaleUpperCase();
 }
 
 // === Message helpers ===
@@ -278,11 +278,12 @@ function renderPersonaList(personas) {
   }
   els.personaList.innerHTML = personas.map(p =>
     '<div class="persona-card" data-id="' + p.id + '">' +
-      '<img src="/api/personas/' + p.id + '/photo" alt="' + escapeHtml(p.name) + '" />' +
+      '<span class="persona-thumb"><img src="/api/personas/' + p.id + '/photo" alt="' + escapeHtml(p.name) + '" data-fallback="' + escapeHtml(initialOf(p.name)) + '" /></span>' +
       '<span class="persona-name">' + escapeHtml(p.name) + '</span>' +
-      '<button class="persona-delete" data-id="' + p.id + '" title="' + t('persona.deleteTitle') + '">&times;</button>' +
+      '<button type="button" class="persona-delete" data-id="' + p.id + '" title="' + t('persona.deleteTitle') + '" aria-label="' + t('persona.deleteTitle') + '">&times;</button>' +
     '</div>'
   ).join('');
+  attachPhotoFallbacks(els.personaList);
 
   els.personaList.querySelectorAll('.persona-delete').forEach(btn => {
     btn.addEventListener('click', async (e) => {
@@ -297,41 +298,38 @@ function renderPersonaList(personas) {
   });
 }
 
+const CHECK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
 function renderPersonaSelector(personas) {
-  const aiOption =
-    '<label class="persona-option' + (selectedPersonaId === '' ? ' selected' : '') + '" data-id="">' +
-      '<input type="radio" name="persona" value="" ' + (selectedPersonaId === '' ? 'checked' : '') + ' />' +
-      '<div class="persona-option-inner ai-option">' +
-        '<span class="persona-option-icon">AI</span>' +
-        '<span>' + t('persona.ai') + '</span>' +
-      '</div>' +
+  // If the selected persona was deleted, fall back to AI
+  if (selectedPersonaId !== '' && !personas.some(p => p.id === selectedPersonaId)) selectedPersonaId = '';
+
+  const option = (id, thumb, name) =>
+    '<label class="persona-option' + (selectedPersonaId === id ? ' selected' : '') + '" data-id="' + id + '">' +
+      '<input type="radio" name="persona" value="' + id + '" ' + (selectedPersonaId === id ? 'checked' : '') + ' />' +
+      thumb +
+      '<span class="persona-check" aria-hidden="true">' + CHECK_ICON + '</span>' +
+      '<span class="persona-option-name">' + name + '</span>' +
     '</label>';
 
-  const personaOptions = personas.map(p =>
-    '<label class="persona-option' + (selectedPersonaId === p.id ? ' selected' : '') + '" data-id="' + p.id + '">' +
-      '<input type="radio" name="persona" value="' + p.id + '" ' + (selectedPersonaId === p.id ? 'checked' : '') + ' />' +
-      '<div class="persona-option-inner">' +
-        '<img src="/api/personas/' + p.id + '/photo" alt="' + escapeHtml(p.name) + '" />' +
-        '<span>' + escapeHtml(p.name) + '</span>' +
-      '</div>' +
-    '</label>'
-  ).join('');
+  const aiOption = option('', '<span class="persona-thumb ai-thumb" aria-hidden="true">AI</span>', t('persona.ai'));
+  const personaOptions = personas.map(p => option(
+    p.id,
+    '<span class="persona-thumb"><img src="/api/personas/' + p.id + '/photo" alt="" data-fallback="' + escapeHtml(initialOf(p.name)) + '" /></span>',
+    escapeHtml(p.name)
+  )).join('');
 
   els.personaSelector.innerHTML = aiOption + personaOptions;
+  attachPhotoFallbacks(els.personaSelector);
 
-  els.personaSelector.querySelectorAll('.persona-option').forEach(opt => {
-    opt.addEventListener('click', () => {
-      selectedPersonaId = opt.dataset.id;
-      els.personaSelector.querySelectorAll('.persona-option').forEach(o => o.classList.remove('selected'));
-      opt.classList.add('selected');
-      opt.querySelector('input[type=radio]').checked = true;
-      updatePersonaPill();
+  els.personaSelector.querySelectorAll('input[name=persona]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      selectedPersonaId = radio.value;
+      els.personaSelector.querySelectorAll('.persona-option').forEach(o => o.classList.toggle('selected', o.dataset.id === selectedPersonaId));
       updateImageFieldState();
-      els.personaDropdown.style.display = 'none';
     });
   });
-
-  updatePersonaPill();
 }
 
 function updateImageFieldState() {
@@ -384,6 +382,42 @@ els.image.addEventListener('change', async () => {
   } catch (e) { i18n.set(els.imageStatus, 'image.uploadError', { error: e.message }); }
   updateCost();
 });
+
+// Local thumbnail of the chosen image (no upload, no cost) + remove button + drag highlight
+let previewObjectUrl = null;
+function updateImagePreview() {
+  if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
+  const f = els.image.files[0];
+  if (f) {
+    previewObjectUrl = URL.createObjectURL(f);
+    els.imagePreview.src = previewObjectUrl;
+    els.imageThumb.hidden = false;
+  } else {
+    els.imagePreview.removeAttribute('src');
+    els.imageThumb.hidden = true;
+  }
+}
+els.image.addEventListener('change', updateImagePreview);
+
+els.imageClear.addEventListener('click', () => {
+  els.image.value = '';
+  els.image.dispatchEvent(new Event('change'));
+  els.image.focus();
+});
+
+const uploadZone = els.uploadDrop.closest('.upload-zone');
+['dragenter', 'dragover'].forEach(ev => els.uploadDrop.addEventListener(ev, () => uploadZone.classList.add('is-dragover')));
+['dragleave', 'drop'].forEach(ev => els.uploadDrop.addEventListener(ev, () => uploadZone.classList.remove('is-dragover')));
+
+// === Summary line (selected style · duration · quality, taken from the visible option text) ===
+function selectedText(select) {
+  const opt = select.options[select.selectedIndex];
+  return opt ? opt.textContent : '';
+}
+function renderSummary() {
+  els.summaryLine.textContent = [selectedText(els.style), selectedText(els.duration), selectedText(els.level)].join(' · ');
+}
+[els.style, els.duration, els.level].forEach(s => s.addEventListener('change', renderSummary));
 
 // === Compose (persona + product image) ===
 function resetCompose() {
@@ -453,6 +487,10 @@ els.composeRetryBtn.addEventListener('click', () => {
 });
 
 // === Produce ===
+els.product.addEventListener('input', () => {
+  if (els.product.value.trim()) els.product.removeAttribute('aria-invalid');
+});
+
 let produceConfirmPending = false;
 let produceConfirmTimer = null;
 
@@ -460,6 +498,7 @@ async function submitProduce() {
   const product = els.product.value.trim();
   if (!product) {
     showProduceErrorKey('produce.productRequired');
+    els.product.setAttribute('aria-invalid', 'true');
     // Switch to create tab so user sees the field
     document.querySelector('[data-tab="create"]').click();
     els.product.focus();
@@ -467,7 +506,7 @@ async function submitProduce() {
   }
 
   els.produceBtn.disabled = true;
-  i18n.set(els.produceBtn, 'produce.sending');
+  i18n.set(els.produceLabel,'produce.sending');
   showProduceMsg('produce.submitting');
   try {
     const body = {
@@ -495,7 +534,7 @@ async function submitProduce() {
     showProduceError(e.message);
   } finally {
     els.produceBtn.disabled = false;
-    i18n.set(els.produceBtn, 'produce.button');
+    i18n.set(els.produceLabel,'produce.button');
     produceConfirmPending = false;
   }
 }
@@ -506,10 +545,10 @@ els.produceBtn.addEventListener('click', async () => {
     if (!composedImageUrl) {
       showProduceMsg('produce.composing');
       els.produceBtn.disabled = true;
-      i18n.set(els.produceBtn, 'compose.merging');
+      i18n.set(els.produceLabel,'compose.merging');
       await runCompose();
       els.produceBtn.disabled = false;
-      i18n.set(els.produceBtn, 'produce.button');
+      i18n.set(els.produceLabel,'produce.button');
       if (!composedImageUrl) return;
     }
     showProduceMsg('produce.approveCompose');
@@ -519,14 +558,14 @@ els.produceBtn.addEventListener('click', async () => {
   // Two-step confirmation: first click → "Onayla: $X.XX", second click → submit
   if (!produceConfirmPending) {
     produceConfirmPending = true;
-    i18n.set(els.produceBtn, 'produce.confirm', { cost: els.costTotal.textContent.trim() });
+    i18n.set(els.produceLabel,'produce.confirm', { cost: els.costTotal.textContent.trim() });
     els.produceBtn.classList.add('confirm-state');
     showProduceMsg('produce.confirmHint');
     // Auto-reset after 5 seconds if not confirmed
     clearTimeout(produceConfirmTimer);
     produceConfirmTimer = setTimeout(() => {
       produceConfirmPending = false;
-      i18n.set(els.produceBtn, 'produce.button');
+      i18n.set(els.produceLabel,'produce.button');
       els.produceBtn.classList.remove('confirm-state');
       i18n.raw(els.produceMsg, '');
     }, 5000);
@@ -569,6 +608,7 @@ function timeAgo(dateStr) {
 }
 
 function renderJobs(jobs) {
+  els.jobsCount.textContent = jobs.length ? String(jobs.length) : '';
   if (!jobs.length) { els.jobs.innerHTML = '<div class="empty" data-i18n="jobs.empty">' + t('jobs.empty') + '</div>'; return; }
   els.jobs.innerHTML = jobs.map(j => {
     const videoUrl = j.subtitledUrl || j.videoUrl;
@@ -654,6 +694,7 @@ function escapeHtml(s) {
 // === Interface language switch: re-render everything that was built from JS ===
 document.addEventListener('i18n:change', () => {
   renderCostBreakdown();
+  renderSummary();
   renderPersonaList(cachedPersonas);
   renderPersonaSelector(cachedPersonas);
   renderJobs(cachedJobs);
@@ -663,6 +704,7 @@ document.addEventListener('i18n:change', () => {
 // === Init (after translations are loaded) ===
 i18n.ready.then(() => {
   renderCostBreakdown();
+  renderSummary();
   checkHealth();
   loadLanguages();
   refreshBalance();
