@@ -32,3 +32,10 @@ cd mini-app && npm install && npm start
 - Do not break the existing Turkish production flow.
 - Ask the user before any `git push`.
 - When the last item of a stage is done, ask once: "Aşama bitti, Notion notu alayım mı?" Run the `stage-notes` skill only if the user explicitly says yes. Do not ask after every commit.
+
+## Çalışma kuralları
+
+- Dosya okuma/arama/düzenleme için Bash yerine Read, Grep, Glob, Edit araçlarını kullan; Bash ile cat/grep/sed/python ile dosya okuma-yazma yapma.
+- Komutlarda `cd` kullanma; gerekirse mutlak yol ya da `git -C` kullan.
+- Ücretli fal.ai çağrısı ve `/api/produce`, kullanıcının açık onayı olmadan her seferinde çalıştırılmaz.
+- Kullanıcının git bilgisi yok: her git komutunu sade Türkçe ile açıkla.
