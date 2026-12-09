@@ -702,15 +702,36 @@ textarea { resize: vertical; min-height: 84px; }
   transition: box-shadow 0.15s;
 }
 .job-card:hover { box-shadow: var(--shadow-md); }
+/* Fixed 4:5 box that always fills the card width; 9:16 videos are letterboxed inside it */
 .job-video {
-  aspect-ratio: 9 / 16; max-height: 380px;
+  width: 100%;
+  aspect-ratio: 4 / 5;
   background: var(--surface-2);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-2);
   color: var(--text-muted); font-size: var(--fs-sm);
+  overflow: hidden;
 }
-.job-video video { width: 100%; height: 100%; object-fit: contain; background: #111; }
+.job-video video { display: block; width: 100%; height: 100%; object-fit: contain; background: #111; }
+.job-video-empty { position: relative; padding: var(--space-4); text-align: center; }
+.job-video-empty::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--border-strong); }
+.job-video-empty.status-queued::before,
+.job-video-empty.status-generating::before,
+.job-video-empty.status-subtitling::before { background: var(--info); }
+.job-video-empty.status-completed::before { background: var(--primary); }
+.job-video-empty.status-partial::before { background: var(--warning); }
+.job-video-empty.status-rejected::before,
+.job-video-empty.status-error::before,
+.job-video-empty.status-mcp_error::before { background: var(--danger); }
+.job-video-icon { font-size: 28px; line-height: 1; }
+.job-video-status { color: var(--text); font-weight: 600; }
+.job-video-hint { max-width: 28ch; font-size: var(--fs-xs); line-height: 1.5; }
 .job-meta { padding: var(--space-4); font-size: var(--fs-xs); color: var(--text-muted); }
-.job-meta .title { color: var(--text); font-size: var(--fs-md); font-weight: 600; margin-bottom: 6px; }
+.job-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); margin-bottom: 4px; }
+.job-head .status { flex: 0 0 auto; max-width: 100%; }
+.job-meta .title { color: var(--text); font-size: var(--fs-md); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.job-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 11px; color: var(--text-muted); }
+.job-sep { opacity: 0.6; }
 .job-meta .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: var(--space-2); }
 .job-error {
   padding: 10px var(--space-4);

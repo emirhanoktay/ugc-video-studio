@@ -216,6 +216,7 @@ async function loadLanguages() {
     els.language.value = preferredLanguage;
     applyLongVideoLock();
     updateSelectTitles();
+    renderJobs(cachedJobs); // language names are now known
   } catch (e) {
     console.error('languages load failed', e);
   }
@@ -642,36 +643,93 @@ function timeAgo(dateStr) {
   return t('time.day', { n: days });
 }
 
+// Readable labels for raw values stored on a job (display only; unknown values stay as they are)
+function styleLabel(slug) {
+  return i18n.has('style.' + slug) ? t('style.' + slug) : String(slug || '');
+}
+function levelLabel(slug) {
+  return i18n.has('level.' + slug) ? t('level.' + slug) : String(slug || '');
+}
+function durationLabel(d) {
+  const n = parseInt(String(d), 10);
+  return Number.isNaN(n) ? String(d || '') : t('duration.seconds', { n });
+}
+function languageLabel(code) {
+  const c = code || (languageConfig && languageConfig.defaultLanguage) || '';
+  const found = languageConfig && languageConfig.languages.find(l => l.code === c);
+  return found ? found.label : String(c).toUpperCase();
+}
+function personaLabel(j) {
+  return j.personaName || t('jobs.personaAi');
+}
+function jobDateText(dateStr) {
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString(i18n.getLang(), { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+// Placeholder text for a card that has no playable video (literal keys so check.js can see them)
+function jobHint(j) {
+  switch (j.status) {
+    case 'queued': return t('jobs.hint.queued');
+    case 'generating': return t('jobs.hint.generating');
+    case 'subtitling': return t('jobs.hint.subtitling');
+    case 'rejected': return t('jobs.hint.rejected');
+    case 'mcp_error': return t('jobs.hint.mcp_error');
+    case 'error': return t('jobs.hint.error');
+    case 'completed':
+    case 'partial':
+      return window.DEMO ? t('jobs.hint.demo') : t('jobs.hint.noVideo');
+    default: return '';
+  }
+}
+
+function jobVideoHtml(j, videoUrl) {
+  if (videoUrl) {
+    return '<div class="job-video"><video src="' + escapeHtml(videoUrl) + '" controls preload="metadata" playsinline></video></div>';
+  }
+  const hint = jobHint(j);
+  return '<div class="job-video job-video-empty status-' + j.status + '">' +
+    '<span class="job-video-icon" aria-hidden="true">' + (STATUS_ICONS[j.status] || '●') + '</span>' +
+    '<span class="job-video-status">' + statusLabel(j.status) + '</span>' +
+    (hint ? '<span class="job-video-hint">' + escapeHtml(hint) + '</span>' : '') +
+  '</div>';
+}
+
 function renderJobs(jobs) {
   els.jobsCount.textContent = jobs.length ? String(jobs.length) : '';
   if (!jobs.length) { els.jobs.innerHTML = '<div class="empty" data-i18n="jobs.empty">' + t('jobs.empty') + '</div>'; return; }
   els.jobs.innerHTML = jobs.map(j => {
-    const videoUrl = j.subtitledUrl || j.videoUrl;
-    const videoBlock = videoUrl
-      ? '<div class="job-video"><video src="' + videoUrl + '" controls preload="metadata"></video></div>'
-      : '<div class="job-video">' + (j.status === 'generating' ? t('jobs.generating') : j.status === 'subtitling' ? t('jobs.subtitling') : statusLabel(j.status)) + '</div>';
-    const errorBlock = j.error ? '<div class="job-error">' + j.error + '</div>' : '';
-    const downloadBtn = videoUrl ? '<a href="' + videoUrl + '" download="' + (j.product || 'video') + '-' + j.id.slice(0,6) + '.mp4">' + t('jobs.download') + '</a>' : '';
-    const openBtn = videoUrl ? '<a href="' + videoUrl + '" target="_blank">' + t('jobs.open') + '</a>' : '';
-    const personaTag = j.personaName ? '<span class="tag">' + escapeHtml(j.personaName) + '</span>' : '<span class="tag">AI</span>';
+    const videoUrl = window.JobsView.playableUrl(j, !!window.DEMO);
+    const errorBlock = j.error ? '<div class="job-error">' + escapeHtml(j.error) + '</div>' : '';
+    const downloadBtn = videoUrl ? '<a href="' + escapeHtml(videoUrl) + '" download="' + escapeHtml((j.product || 'video') + '-' + j.id.slice(0,6)) + '.mp4">' + t('jobs.download') + '</a>' : '';
+    const openBtn = videoUrl ? '<a href="' + escapeHtml(videoUrl) + '" target="_blank" rel="noopener">' + t('jobs.open') + '</a>' : '';
+    const when = jobDateText(j.createdAt);
+    const sub = [
+      when ? '<time datetime="' + escapeHtml(j.createdAt) + '" title="' + escapeHtml(timeAgo(j.createdAt)) + '">' + escapeHtml(when) + '</time>' : '',
+      '<span>' + escapeHtml(personaLabel(j)) + '</span>',
+      '<span>' + escapeHtml(languageLabel(j.language)) + '</span>'
+    ].filter(Boolean).join('<span class="job-sep" aria-hidden="true">·</span>');
     return '<div class="job-card">' +
-      videoBlock +
+      jobVideoHtml(j, videoUrl) +
       '<div class="job-meta">' +
-        '<div class="title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
-        '<span class="status ' + j.status + '">' + statusLabel(j.status) + '</span>' +
+        '<div class="job-head">' +
+          '<div class="title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
+          '<span class="status ' + j.status + '">' + statusLabel(j.status) + '</span>' +
+        '</div>' +
+        '<div class="job-sub">' + sub + '</div>' +
         stagesCompactHtml(j) +
         '<div class="tags">' +
-          personaTag +
-          '<span class="tag">' + j.style + '</span>' +
-          '<span class="tag">' + j.duration + (/^\d+$/.test(j.duration) ? 's' : '') + '</span>' +
-          '<span class="tag">' + j.level + '</span>' +
+          '<span class="tag">' + escapeHtml(styleLabel(j.style)) + '</span>' +
+          '<span class="tag">' + escapeHtml(durationLabel(j.duration)) + '</span>' +
+          '<span class="tag">' + escapeHtml(levelLabel(j.level)) + '</span>' +
           '<span class="tag">$' + (j.cost?.total || 0).toFixed(2) + '</span>' +
         '</div>' +
       '</div>' +
       errorBlock +
       '<div class="job-actions">' +
         openBtn + downloadBtn +
-        '<button class="delete" data-id="' + j.id + '">' + t('jobs.delete') + '</button>' +
+        '<button class="delete" data-id="' + escapeHtml(j.id) + '">' + t('jobs.delete') + '</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -815,8 +873,8 @@ function renderActivity(jobs) {
       '<div class="activity-card-title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
       '<div class="activity-card-status">' + icon + ' ' + statusLabel(j.status) + '</div>' +
       '<div class="activity-tags">' +
-        '<span class="activity-tag">' + j.style + '</span>' +
-        '<span class="activity-tag">' + j.duration + (/^\d+$/.test(j.duration) ? 's' : '') + '</span>' +
+        '<span class="activity-tag">' + escapeHtml(styleLabel(j.style)) + '</span>' +
+        '<span class="activity-tag">' + escapeHtml(durationLabel(j.duration)) + '</span>' +
         '<span class="activity-tag">$' + (j.cost?.total || 0).toFixed(2) + '</span>' +
       '</div>' +
     '</div>';
