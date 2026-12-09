@@ -170,6 +170,10 @@ async function refreshBalance() {
     if (j.available && typeof j.balance === 'number') {
       currentBalance = j.balance;
       els.balanceAmount.textContent = '$' + j.balance.toFixed(2);
+      if (window.DEMO) { // demo mode: never show a fake dollar amount
+        els.balanceAmount.setAttribute('data-i18n', 'demo.balance');
+        els.balanceAmount.textContent = t('demo.balance');
+      }
       els.balancePill.style.display = 'inline-flex';
       // Color by level
       els.balancePill.classList.remove('low', 'empty');

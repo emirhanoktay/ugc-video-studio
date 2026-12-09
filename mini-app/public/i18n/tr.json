@@ -152,6 +152,7 @@
 
   "demo.badge": "Demo modu",
   "demo.blocked": "Demo modunda bu işlem yapılmaz.",
+  "demo.balance": "Demo",
 
   "err.personaPhotoRequired": "Fotoğraf gerekli.",
   "err.personaNameRequired": "İsim gerekli.",

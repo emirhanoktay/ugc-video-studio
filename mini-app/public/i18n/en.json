@@ -152,6 +152,7 @@
 
   "demo.badge": "Demo mode",
   "demo.blocked": "This action is not available in demo mode.",
+  "demo.balance": "Demo",
 
   "err.personaPhotoRequired": "Photo is required.",
   "err.personaNameRequired": "Name is required.",
