@@ -323,7 +323,7 @@ app.post('/api/produce', async (req, res) => {
     const isSeedance = model.family === 'seedance';
     // Long videos (Seedance) are locked to the long-video language until other languages are verified.
     const language = isSeedance ? LANGUAGE_CONFIG.longVideoLanguage : resolveLanguage(requestedLanguage);
-    const prompt = buildPrompt({ product, benefit, style, dialog, image: resolvedImageUrl, language });
+    const prompt = buildPrompt({ product, benefit, style, dialog, image: resolvedImageUrl, language, hasPersona: !!personaName });
 
     // Build endpoint + payload
     let endpoint, payload;

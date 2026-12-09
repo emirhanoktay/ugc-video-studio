@@ -4,7 +4,7 @@
 const LANGUAGE_CONFIG = require('../config/languages.json');
 
 const STYLE_PRESETS = {
-  'samimi-itiraf': 'Vertical handheld selfie-style video. A relatable woman in her late 20s in a soft home setting, talking to camera with a warm sincere casual tone. Natural daylight, slight handheld shake. First 2 seconds: an honest attention-grabbing opener. Authentic, unpolished, trustworthy mood.',
+  'samimi-itiraf': 'Vertical handheld selfie-style video. {subject} in a soft home setting, talking to camera with a warm sincere casual tone. Natural daylight, slight handheld shake. First 2 seconds: an honest attention-grabbing opener. Authentic, unpolished, trustworthy mood.',
   'heyecanli-kesif': 'Vertical handheld video, energetic and bright. A person excitedly opens packaging, quick close-ups, genuine surprise on their face. Dynamic but smooth camera, vibrant lighting. First 2 seconds: the box with an excited reaction.',
   'problem-cozum': 'Vertical video. Opens on a relatable everyday frustration shown in first 2 seconds with slightly annoyed expression. Then product appears and mood shifts to relief and satisfaction. Handheld, natural light, expressive face.',
   'sokak-roportaji': 'Vertical street-interview style on a busy sidewalk. Casual candid mood. A passerby answers naturally and positively, authentic reactions. Handheld documentary feel, natural outdoor light, blurred city background.',
@@ -21,15 +21,24 @@ function resolveLanguage(code) {
     : LANGUAGE_CONFIG.defaultLanguage;
 }
 
-function buildPrompt({ product, benefit, style, dialog, image, language }) {
+// With a persona, the reference photo defines who speaks, so no gender is imposed;
+// without one, the original wording is kept unchanged.
+const DEFAULT_STYLE_SUBJECT = 'A relatable woman in her late 20s';
+const PERSONA_STYLE_SUBJECT = 'The relatable person from the reference image';
+const DEFAULT_SPEAKER = 'She';
+const PERSONA_SPEAKER = 'The person from the reference image';
+
+function buildPrompt({ product, benefit, style, dialog, image, language, hasPersona = false }) {
   const lang = LANGUAGE_CONFIG.languages[resolveLanguage(language)];
-  const styleBlock = STYLE_PRESETS[style] || STYLE_PRESETS['samimi-itiraf'];
+  const styleBlock = (STYLE_PRESETS[style] || STYLE_PRESETS['samimi-itiraf'])
+    .replace('{subject}', hasPersona ? PERSONA_STYLE_SUBJECT : DEFAULT_STYLE_SUBJECT);
+  const speaker = hasPersona ? PERSONA_SPEAKER : DEFAULT_SPEAKER;
   const productLine = product ? `The video promotes ${product}.` : '';
   const benefitLine = benefit ? `Key message: ${benefit}.` : '';
   const refLine = image ? 'Animate based on the provided reference image.' : '';
   const dialogLine = dialog
-    ? `She speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone):\n"${dialog}"`
-    : `She speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, delivering a single short authentic line about the product.`;
+    ? `${speaker} speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone):\n"${dialog}"`
+    : `${speaker} speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, delivering a single short authentic line about the product.`;
   return [
     styleBlock,
     productLine,
