@@ -39,7 +39,9 @@ const els = {
   imagePreview: document.getElementById('imagePreview'),
   imageClear: document.getElementById('imageClear'),
   summaryLine: document.getElementById('summaryLine'),
-  jobsCount: document.getElementById('jobsCount')
+  jobsCount: document.getElementById('jobsCount'),
+  stageSlot: document.getElementById('stageSlot'),
+  demoBadge: document.getElementById('demoBadge')
 };
 
 let uploadedImageUrl = null;
@@ -51,6 +53,10 @@ let lastEstimatedCost = 0;
 let lastCost = { video: 1.2, subtitle: 0.01, compose: 0 };
 let cachedPersonas = [];
 let cachedJobs = [];
+// Draft state (before a job exists), read by the stage tracker
+let composeBusy = false;
+let composeFailed = false;
+let submittingNow = false;
 
 // === Navigation (sidebar menu + any [data-tab] link) ===
 function showPage(target) {
@@ -83,6 +89,13 @@ function attachPhotoFallbacks(root) {
 }
 function initialOf(name) {
   return (String(name || '').trim().charAt(0) || '?').toLocaleUpperCase();
+}
+// Photo markup for a persona. The server does not send photoUrl, so the default is the photo endpoint;
+// an explicit photoUrl (null = none) is honoured, which lets demo data avoid any image request.
+function personaImg(p) {
+  const src = ('photoUrl' in p) ? p.photoUrl : '/api/personas/' + p.id + '/photo';
+  if (!src) return '<span class="persona-initial">' + escapeHtml(initialOf(p.name)) + '</span>';
+  return '<img src="' + src + '" alt="" data-fallback="' + escapeHtml(initialOf(p.name)) + '" />';
 }
 
 // === Message helpers ===
@@ -278,7 +291,7 @@ function renderPersonaList(personas) {
   }
   els.personaList.innerHTML = personas.map(p =>
     '<div class="persona-card" data-id="' + p.id + '">' +
-      '<span class="persona-thumb"><img src="/api/personas/' + p.id + '/photo" alt="' + escapeHtml(p.name) + '" data-fallback="' + escapeHtml(initialOf(p.name)) + '" /></span>' +
+      '<span class="persona-thumb">' + personaImg(p) + '</span>' +
       '<span class="persona-name">' + escapeHtml(p.name) + '</span>' +
       '<button type="button" class="persona-delete" data-id="' + p.id + '" title="' + t('persona.deleteTitle') + '" aria-label="' + t('persona.deleteTitle') + '">&times;</button>' +
     '</div>'
@@ -315,7 +328,7 @@ function renderPersonaSelector(personas) {
   const aiOption = option('', '<span class="persona-thumb ai-thumb" aria-hidden="true">AI</span>', t('persona.ai'));
   const personaOptions = personas.map(p => option(
     p.id,
-    '<span class="persona-thumb"><img src="/api/personas/' + p.id + '/photo" alt="" data-fallback="' + escapeHtml(initialOf(p.name)) + '" /></span>',
+    '<span class="persona-thumb">' + personaImg(p) + '</span>',
     escapeHtml(p.name)
   )).join('');
 
@@ -423,9 +436,11 @@ function renderSummary() {
 function resetCompose() {
   composedImageUrl = null;
   composeApproved = false;
+  composeFailed = false;
   els.composePreview.style.display = 'none';
   els.composeImage.src = '';
   i18n.raw(els.composeMsg, '');
+  renderStageTracker();
 }
 
 function showComposeButton() {
@@ -444,6 +459,9 @@ async function runCompose() {
   els.composeMsg.className = 'msg';
   els.composeApproveBtn.disabled = true;
   els.composeRetryBtn.disabled = true;
+  composeBusy = true;
+  composeFailed = false;
+  renderStageTracker();
 
   const fd = new FormData();
   fd.append('personaId', selectedPersonaId);
@@ -461,13 +479,17 @@ async function runCompose() {
     } else {
       if (j.error) i18n.raw(els.composeMsg, j.error); else i18n.set(els.composeMsg, 'compose.error');
       els.composeMsg.className = 'msg error';
+      composeFailed = true;
     }
   } catch (e) {
     i18n.raw(els.composeMsg, e.message);
     els.composeMsg.className = 'msg error';
+    composeFailed = true;
   } finally {
     els.composeApproveBtn.disabled = false;
     els.composeRetryBtn.disabled = false;
+    composeBusy = false;
+    renderStageTracker();
   }
 }
 
@@ -506,8 +528,10 @@ async function submitProduce() {
   }
 
   els.produceBtn.disabled = true;
-  i18n.set(els.produceLabel,'produce.sending');
+  i18n.set(els.produceLabel, 'produce.sending');
   showProduceMsg('produce.submitting');
+  submittingNow = true;
+  renderStageTracker();
   try {
     const body = {
       product,
@@ -534,8 +558,10 @@ async function submitProduce() {
     showProduceError(e.message);
   } finally {
     els.produceBtn.disabled = false;
-    i18n.set(els.produceLabel,'produce.button');
+    i18n.set(els.produceLabel, 'produce.button');
     produceConfirmPending = false;
+    submittingNow = false;
+    renderStageTracker();
   }
 }
 
@@ -561,6 +587,7 @@ els.produceBtn.addEventListener('click', async () => {
     i18n.set(els.produceLabel,'produce.confirm', { cost: els.costTotal.textContent.trim() });
     els.produceBtn.classList.add('confirm-state');
     showProduceMsg('produce.confirmHint');
+    renderStageTracker();
     // Auto-reset after 5 seconds if not confirmed
     clearTimeout(produceConfirmTimer);
     produceConfirmTimer = setTimeout(() => {
@@ -568,6 +595,7 @@ els.produceBtn.addEventListener('click', async () => {
       i18n.set(els.produceLabel,'produce.button');
       els.produceBtn.classList.remove('confirm-state');
       i18n.raw(els.produceMsg, '');
+      renderStageTracker();
     }, 5000);
     return;
   }
@@ -624,6 +652,7 @@ function renderJobs(jobs) {
       '<div class="job-meta">' +
         '<div class="title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
         '<span class="status ' + j.status + '">' + statusLabel(j.status) + '</span>' +
+        stagesCompactHtml(j) +
         '<div class="tags">' +
           personaTag +
           '<span class="tag">' + j.style + '</span>' +
@@ -646,6 +675,123 @@ function renderJobs(jobs) {
       refreshJobs();
     });
   });
+  tickElapsed();
+}
+
+// === Production stage tracker ===
+// The stage list itself lives in stages.js (window.StageModel); this section only renders it.
+const { resolve: resolveStages, isActiveJob } = window.StageModel;
+
+const STAGE_GLYPHS = {
+  pending: '',
+  active: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="14 40"/></svg>',
+  done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.5 4.5 8.5-9"/></svg>',
+  error: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  warning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v7.5M12 17.5v.5"/></svg>'
+};
+const DRAFT_COMPOSE_TOKENS = ['draft:merging', 'draft:ready', 'draft:compose-error'];
+
+// Which draft step (before a job exists) is in progress? null = none.
+function draftToken() {
+  if (window.DEMO && window.DEMO.draftToken) return window.DEMO.draftToken;
+  if (submittingNow) return 'draft:submitting';
+  if (composeBusy) return 'draft:merging';
+  if (produceConfirmPending) return 'draft:confirm';
+  if (needsCompose() && composedImageUrl && !composeApproved) return 'draft:ready';
+  if (needsCompose() && composeFailed) return 'draft:compose-error';
+  return null;
+}
+
+// Newest active job, else the latest one (demo: ?focus=<status> picks a job).
+function pickFocusJob(jobs) {
+  if (window.DEMO && window.DEMO.focus) {
+    const f = jobs.find(j => j.status === window.DEMO.focus);
+    if (f) return f;
+  }
+  return jobs.find(j => isActiveJob(j.status)) || jobs[0] || null;
+}
+
+function formatElapsed(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+  return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+}
+// Only text is updated (no re-render), once a second
+function tickElapsed() {
+  document.querySelectorAll('[data-since]').forEach(el => {
+    const ms = Date.now() - new Date(el.dataset.since).getTime();
+    el.textContent = t('stage.elapsed', { time: formatElapsed(ms) });
+  });
+}
+
+function stageText(stage) {
+  return t(stage.i18n) + ' — ' + t('stage.state.' + stage.state);
+}
+
+function stageRowsHtml(stages, job) {
+  return stages.map(s => {
+    const noteText = s.noteKey && i18n.has(s.noteKey) ? t(s.noteKey) : '';
+    const detail = job && job.error && (s.state === 'error' || s.state === 'warning')
+      ? '<span class="stage-detail">' + escapeHtml(job.error) + '</span>' : '';
+    return '<li class="stage stage-' + s.state + '"' + (s.state === 'active' ? ' aria-current="step"' : '') + '>' +
+      '<span class="stage-icon" aria-hidden="true">' + STAGE_GLYPHS[s.state] + '</span>' +
+      '<span class="stage-body">' +
+        '<span class="stage-name">' + t(s.i18n) + '</span>' +
+        '<span class="sr-only"> — ' + t('stage.state.' + s.state) + '</span>' +
+        (noteText ? '<span class="stage-note">' + noteText + '</span>' : '') +
+        detail +
+      '</span>' +
+    '</li>';
+  }).join('');
+}
+
+function stageCardHtml(view, token, job) {
+  const stages = resolveStages({ view, token, hasCompose: DRAFT_COMPOSE_TOKENS.includes(token) || needsCompose() });
+  const badge = job ? '<span class="status ' + job.status + '">' + statusLabel(job.status) + '</span>' : '';
+  const title = job ? escapeHtml(job.product || t('jobs.defaultProduct')) : t('stage.draft');
+  const elapsed = job && isActiveJob(job.status) ? '<span class="stage-elapsed" data-since="' + job.createdAt + '"></span>' : '';
+  return '<section class="stage-card" aria-label="' + t('stage.title') + '">' +
+    '<div class="stage-card-head"><h3 class="stage-card-label">' + t('stage.title') + '</h3>' + badge + '</div>' +
+    '<div class="stage-card-meta"><span class="stage-card-title">' + title + '</span>' + elapsed + '</div>' +
+    '<ol class="stages">' + stageRowsHtml(stages, job) + '</ol>' +
+  '</section>';
+}
+
+let lastStageHtml = '';
+function renderStageTracker() {
+  if (!els.stageSlot) return;
+  const token = draftToken();
+  let html = '';
+  if (token) {
+    html = stageCardHtml('draft', token, null);
+  } else {
+    const job = pickFocusJob(cachedJobs);
+    if (job) html = stageCardHtml('job', job.status, job);
+  }
+  if (html !== lastStageHtml) {
+    lastStageHtml = html;
+    els.stageSlot.innerHTML = html; // empty string leaves the slot empty (hidden by CSS)
+  }
+  tickElapsed();
+}
+
+// Compact version for the job cards (Videolarım): only the stages that exist for a job
+function stagesCompactHtml(job) {
+  const stages = resolveStages({ view: 'job', token: job.status });
+  const current = stages.find(s => s.state === 'active' || s.state === 'error' || s.state === 'warning');
+  const dots = stages.map(s =>
+    '<li class="stage stage-' + s.state + '" title="' + stageText(s) + '">' +
+      '<span class="stage-icon" aria-hidden="true">' + STAGE_GLYPHS[s.state] + '</span>' +
+      '<span class="sr-only">' + stageText(s) + '</span>' +
+    '</li>'
+  ).join('');
+  const label = current ? '<span>' + t(current.i18n) + '</span>' : '';
+  const elapsed = isActiveJob(job.status) ? '<span data-since="' + job.createdAt + '"></span>' : '';
+  return '<ol class="stages stages-compact" aria-label="' + t('stage.title') + '">' + dots + '</ol>' +
+    (label || elapsed ? '<div class="stages-compact-note">' + label + elapsed + '</div>' : '');
 }
 
 function renderActivity(jobs) {
@@ -678,6 +824,7 @@ async function refreshJobs() {
     cachedJobs = jobs;
     renderJobs(jobs);
     renderActivity(jobs);
+    renderStageTracker();
     // Refresh balance when any job status changes (completion spends credits)
     const sig = jobs.map(j => j.id + ':' + j.status).join(',');
     if (sig !== _prevJobStatuses) {
@@ -699,12 +846,16 @@ document.addEventListener('i18n:change', () => {
   renderPersonaSelector(cachedPersonas);
   renderJobs(cachedJobs);
   renderActivity(cachedJobs);
+  renderStageTracker();
 });
 
 // === Init (after translations are loaded) ===
 i18n.ready.then(() => {
+  if (window.DEMO) els.demoBadge.hidden = false;
   renderCostBreakdown();
   renderSummary();
+  renderStageTracker();
+  setInterval(tickElapsed, 1000);
   checkHealth();
   loadLanguages();
   refreshBalance();

@@ -520,6 +520,83 @@ textarea { resize: vertical; min-height: 84px; }
 .cost-amount .cost-dec { font-size: 18px; font-weight: 600; }
 .cost-breakdown { font-size: var(--fs-xs); color: var(--text-muted); padding: 0 var(--space-2); }
 
+/* ===== Production stages ===== */
+.stage-card {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.stage-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.stage-card-label {
+  font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.stage-card-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
+.stage-card-title { font-weight: 600; overflow-wrap: anywhere; }
+.stage-elapsed { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.stages { list-style: none; display: flex; flex-direction: column; }
+.stage { position: relative; display: flex; gap: var(--space-3); padding-bottom: var(--space-3); }
+.stage:last-child { padding-bottom: 0; }
+.stage:not(:last-child)::before {
+  content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px;
+  background: var(--border);
+}
+.stage-done:not(:last-child)::before { background: var(--primary); }
+
+.stage-icon {
+  width: 24px; height: 24px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--border-strong);
+}
+.stage-icon svg {
+  width: 14px; height: 14px;
+  fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.stage-active .stage-icon { border-color: var(--info-soft); color: var(--info); }
+.stage-active .stage-icon svg { animation: stage-spin 1s linear infinite; }
+.stage-done .stage-icon { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.stage-error .stage-icon { background: var(--danger); border-color: var(--danger); color: var(--on-primary); }
+.stage-warning .stage-icon { background: var(--warning); border-color: var(--warning); color: var(--on-primary); }
+@keyframes stage-spin { to { transform: rotate(360deg); } }
+
+.stage-body { display: flex; flex-direction: column; min-width: 0; padding-top: 2px; }
+.stage-name { font-size: var(--fs-sm); font-weight: 600; }
+.stage-pending .stage-name { font-weight: 500; color: var(--text-muted); }
+.stage-note { font-size: var(--fs-xs); color: var(--text-muted); }
+.stage-active .stage-note { color: var(--info); }
+.stage-error .stage-note { color: var(--danger); }
+.stage-warning .stage-note { color: var(--warning); }
+.stage-detail { margin-top: 2px; font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* Compact version (job cards) */
+.stages-compact { flex-direction: row; align-items: center; margin-top: var(--space-2); }
+.stages-compact .stage { flex: 1; align-items: center; padding: 0; gap: 0; }
+.stages-compact .stage:last-child { flex: 0 0 auto; }
+.stages-compact .stage-icon { width: 18px; height: 18px; border-width: 2px; position: relative; z-index: 1; }
+.stages-compact .stage-icon svg { width: 10px; height: 10px; }
+.stages-compact .stage:not(:last-child)::before {
+  left: 18px; right: 0; top: 50%; bottom: auto; width: auto; height: 2px; margin-top: -1px;
+}
+.stages-compact-note {
+  display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2);
+  margin-top: 6px; font-size: var(--fs-xs); color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Demo mode badge */
+.demo-badge {
+  padding: 3px 10px;
+  border: 1px solid var(--accent); border-radius: var(--radius-pill);
+  background: var(--accent-soft); color: var(--text);
+  font-size: var(--fs-xs); font-weight: 600;
+}
+
 /* ===== Buttons ===== */
 .btn-sm {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
