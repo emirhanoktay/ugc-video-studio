@@ -215,6 +215,7 @@ async function loadLanguages() {
     preferredLanguage = languageConfig.defaultLanguage;
     els.language.value = preferredLanguage;
     applyLongVideoLock();
+    updateSelectTitles();
   } catch (e) {
     console.error('languages load failed', e);
   }
@@ -427,10 +428,16 @@ function selectedText(select) {
   const opt = select.options[select.selectedIndex];
   return opt ? opt.textContent : '';
 }
+// Full selected value as tooltip, for when a long value is shortened with "..."
+function updateSelectTitles() {
+  [els.language, els.style, els.duration, els.level].forEach(s => { s.title = selectedText(s); });
+}
 function renderSummary() {
   els.summaryLine.textContent = [selectedText(els.style), selectedText(els.duration), selectedText(els.level)].join(' · ');
+  updateSelectTitles();
 }
 [els.style, els.duration, els.level].forEach(s => s.addEventListener('change', renderSummary));
+els.language.addEventListener('change', updateSelectTitles);
 
 // === Compose (persona + product image) ===
 function resetCompose() {
