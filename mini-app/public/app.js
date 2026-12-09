@@ -182,7 +182,9 @@ async function updateCost() {
   const level = els.level.value;
   const duration = els.duration.value;
   const compose = needsCompose() ? '1' : '';
-  const r = await fetch('/api/cost?level=' + level + '&duration=' + duration + '&compose=' + compose);
+  // Same rule as /api/produce: a persona photo, a composed image or an uploaded image all mean image-to-video.
+  const hasImage = selectedPersonaId !== '' || !!uploadedImageUrl;
+  const r = await fetch('/api/cost?level=' + level + '&duration=' + duration + '&compose=' + compose + '&image=' + (hasImage ? '1' : ''));
   const j = await r.json();
   const [int, dec] = j.total.toFixed(2).split('.');
   els.costTotal.innerHTML = '$ ' + int + '<span class="cost-dec">.' + dec + '</span>';

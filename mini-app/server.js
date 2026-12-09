@@ -79,9 +79,10 @@ function pickModel(level, hasImage, duration) {
   const table = hasImage ? MODELS : MODELS_T2V;
   return { level, ...table[level] };
 }
-function estimateCost(level, duration, compose = false) {
+function estimateCost(level, duration, compose = false, hasImage = false) {
   const dur = parseInt(String(duration).replace('s',''), 10);
-  const m = pickModel(level, true, duration);
+  // Must mirror /api/produce: no image => text-to-video table (MODELS_T2V), which has different prices.
+  const m = pickModel(level, hasImage, duration);
   const video = m.pricePerSec * dur;
   const subtitle = 0.03 * (dur / 60); // $0.03/min
   const composeCost = compose ? COMPOSE_COST : 0;
@@ -225,8 +226,8 @@ app.get('/api/personas/:id/photo', (req, res) => {
 });
 
 app.get('/api/cost', (req, res) => {
-  const { level = 'standart', duration = '8s', compose = '' } = req.query;
-  res.json(estimateCost(level, duration, compose === '1'));
+  const { level = 'standart', duration = '8s', compose = '', image = '' } = req.query;
+  res.json(estimateCost(level, duration, compose === '1', image === '1'));
 });
 
 app.post('/api/upload', upload.single('file'), async (req, res) => {
@@ -354,7 +355,7 @@ app.post('/api/produce', async (req, res) => {
       endpoint,
       requestId: submitRes.request_id,
       status: 'queued',
-      cost: estimateCost(level, duration),
+      cost: estimateCost(level, duration, !!composedImageUrl, !!resolvedImageUrl),
       videoUrl: null,
       subtitledUrl: null,
       transcription: null,
