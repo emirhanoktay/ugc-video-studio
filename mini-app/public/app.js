@@ -116,6 +116,47 @@ function showProduceError(text) {
   els.produceMsg.className = 'msg produce-msg error';
 }
 
+// Server error codes (server.js sendError / jobError) -> i18n keys.
+// A body without a known code (old job records, demo block, unknown codes) falls back to its raw `error` text.
+const ERROR_KEYS = {
+  persona_photo_required: 'err.personaPhotoRequired',
+  persona_name_required: 'err.personaNameRequired',
+  persona_not_found: 'err.personaNotFound',
+  persona_photo_missing: 'err.personaPhotoMissing',
+  compose_persona_required: 'err.composePersonaRequired',
+  compose_image_required: 'err.composeImageRequired',
+  compose_no_url: 'err.composeNoUrl',
+  compose_failed: 'err.composeFailed',
+  compose_timeout: 'err.composeTimeout',
+  upload_no_file: 'err.uploadNoFile',
+  job_rejected: 'err.jobRejected',
+  job_result_unavailable: 'err.jobResultUnavailable',
+  job_result_error: 'err.jobResultError',
+  job_no_video_url: 'err.jobNoVideoUrl',
+  job_unexpected_status: 'err.jobUnexpectedStatus',
+  subtitle_failed: 'err.subtitleFailed',
+  subtitle_status: 'err.subtitleStatus',
+  subtitle_timeout: 'err.subtitleTimeout',
+  subtitle_error: 'err.subtitleError',
+  server_error: 'err.serverError'
+};
+function serverErrorKey(body) {
+  const key = body && body.errorCode && ERROR_KEYS[body.errorCode];
+  return key && i18n.has(key) ? key : null;
+}
+// Error from a server response: translated (follows language switches) when coded, else raw text, else fallbackKey.
+function showServerError(el, body, fallbackKey) {
+  const key = serverErrorKey(body);
+  if (key) i18n.set(el, key, body.errorVars || undefined);
+  else if (body && body.error) i18n.raw(el, body.error);
+  else i18n.set(el, fallbackKey);
+}
+// Error text stored on a job record (same fallback rule)
+function jobErrorText(j) {
+  const key = serverErrorKey(j);
+  return key ? t(key, j.errorVars || undefined) : j.error;
+}
+
 function clearProduceMsg() {
   i18n.raw(els.produceMsg, '');
   els.produceMsg.className = 'msg produce-msg';
@@ -277,7 +318,7 @@ els.personaSaveBtn.addEventListener('click', async () => {
       await refreshPersonas();
     } else {
       els.personaMsg.className = 'msg error';
-      if (j.error) i18n.raw(els.personaMsg, j.error); else i18n.set(els.personaMsg, 'persona.error');
+      showServerError(els.personaMsg, j, 'persona.error');
     }
   } catch (e) {
     els.personaMsg.className = 'msg error';
@@ -394,6 +435,7 @@ els.image.addEventListener('change', async () => {
     const r = await fetch('/api/upload', { method: 'POST', body: fd });
     const j = await r.json();
     if (j.url) { uploadedImageUrl = j.url; i18n.set(els.imageStatus, 'image.uploaded'); }
+    else if (serverErrorKey(j)) { showServerError(els.imageStatus, j); }
     else if (j.error) { i18n.set(els.imageStatus, 'image.uploadError', { error: j.error }); }
     else { i18n.set(els.imageStatus, 'image.uploadErrorUnknown'); }
   } catch (e) { i18n.set(els.imageStatus, 'image.uploadError', { error: e.message }); }
@@ -487,7 +529,7 @@ async function runCompose() {
       i18n.set(els.composeMsg, 'compose.ready');
       els.composeMsg.className = 'msg success';
     } else {
-      if (j.error) i18n.raw(els.composeMsg, j.error); else i18n.set(els.composeMsg, 'compose.error');
+      showServerError(els.composeMsg, j, 'compose.error');
       els.composeMsg.className = 'msg error';
       composeFailed = true;
     }
@@ -562,7 +604,8 @@ async function submitProduce() {
       resetCompose();
       await refreshJobs();
     } else {
-      if (j.error) showProduceError(j.error); else showProduceErrorKey('produce.unknownError');
+      showServerError(els.produceMsg, j, 'produce.unknownError');
+      els.produceMsg.className = 'msg produce-msg error';
     }
   } catch (e) {
     showProduceError(e.message);
@@ -703,7 +746,7 @@ function renderJobs(jobs) {
   if (!jobs.length) { els.jobs.innerHTML = '<div class="empty" data-i18n="jobs.empty">' + t('jobs.empty') + '</div>'; return; }
   els.jobs.innerHTML = jobs.map(j => {
     const videoUrl = window.JobsView.playableUrl(j, !!window.DEMO);
-    const errorBlock = j.error ? '<div class="job-error">' + escapeHtml(j.error) + '</div>' : '';
+    const errorBlock = j.error ? '<div class="job-error">' + escapeHtml(jobErrorText(j)) + '</div>' : '';
     const downloadBtn = videoUrl ? '<a href="' + escapeHtml(videoUrl) + '" download="' + escapeHtml((j.product || 'video') + '-' + j.id.slice(0,6)) + '.mp4">' + t('jobs.download') + '</a>' : '';
     const openBtn = videoUrl ? '<a href="' + escapeHtml(videoUrl) + '" target="_blank" rel="noopener">' + t('jobs.open') + '</a>' : '';
     const when = jobDateText(j.createdAt);
@@ -802,7 +845,7 @@ function stageRowsHtml(stages, job) {
   return stages.map(s => {
     const noteText = s.noteKey && i18n.has(s.noteKey) ? t(s.noteKey) : '';
     const detail = job && job.error && (s.state === 'error' || s.state === 'warning')
-      ? '<span class="stage-detail">' + escapeHtml(job.error) + '</span>' : '';
+      ? '<span class="stage-detail">' + escapeHtml(jobErrorText(job)) + '</span>' : '';
     return '<li class="stage stage-' + s.state + '"' + (s.state === 'active' ? ' aria-current="step"' : '') + '>' +
       '<span class="stage-icon" aria-hidden="true">' + STAGE_GLYPHS[s.state] + '</span>' +
       '<span class="stage-body">' +

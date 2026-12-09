@@ -45,6 +45,22 @@ function upsertJob(job) {
   saveJobs(jobs);
 }
 
+// === Error responses ===
+// `error` keeps the original text (backward compatible); `errorCode` (+ `errorVars`) lets the
+// frontend show the message in the interface language (i18n key err.<code>).
+function errorBody(code, message, vars) {
+  const body = { error: message, errorCode: code };
+  if (vars) body.errorVars = vars;
+  return body;
+}
+function sendError(res, httpStatus, code, message, vars) {
+  return res.status(httpStatus).json(errorBody(code, message, vars));
+}
+// Fields for a failed/partial job record (merged into upsertJob)
+function jobError(code, message, vars) {
+  return { error: message, errorCode: code, errorVars: vars || null };
+}
+
 // === Personas storage ===
 function loadPersonas() {
   try { return JSON.parse(fs.readFileSync(PERSONAS_FILE, 'utf8')); }
@@ -186,8 +202,8 @@ app.get('/api/personas', (req, res) => res.json(loadPersonas()));
 
 app.post('/api/personas', upload.single('photo'), (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Fotoğraf gerekli' });
-    if (!req.body.name?.trim()) return res.status(400).json({ error: 'İsim gerekli' });
+    if (!req.file) return sendError(res, 400, 'persona_photo_required', 'Fotoğraf gerekli');
+    if (!req.body.name?.trim()) return sendError(res, 400, 'persona_name_required', 'İsim gerekli');
 
     const id = crypto.randomBytes(8).toString('hex');
     const ext = path.extname(req.file.originalname) || '.jpg';
@@ -202,7 +218,7 @@ app.post('/api/personas', upload.single('photo'), (req, res) => {
     savePersonas(personas);
     res.json(persona);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -232,12 +248,12 @@ app.get('/api/cost', (req, res) => {
 
 app.post('/api/upload', upload.single('file'), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'No file' });
+    if (!req.file) return sendError(res, 400, 'upload_no_file', 'No file');
     const url = await falUpload(req.file.path, req.file.mimetype, req.file.originalname);
     fs.unlinkSync(req.file.path);
     res.json({ url });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -245,14 +261,14 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 app.post('/api/compose', upload.single('productImage'), async (req, res) => {
   try {
     const { personaId } = req.body;
-    if (!personaId) return res.status(400).json({ error: 'Kişi seçimi gerekli' });
-    if (!req.file) return res.status(400).json({ error: 'Ürün görseli gerekli' });
+    if (!personaId) return sendError(res, 400, 'compose_persona_required', 'Kişi seçimi gerekli');
+    if (!req.file) return sendError(res, 400, 'compose_image_required', 'Ürün görseli gerekli');
 
     const persona = loadPersonas().find(p => p.id === personaId);
-    if (!persona) return res.status(400).json({ error: 'Kişi bulunamadı' });
+    if (!persona) return sendError(res, 400, 'persona_not_found', 'Kişi bulunamadı');
 
     const photoPath = path.join(PERSONAS_DIR, persona.photoFileName);
-    if (!fs.existsSync(photoPath)) return res.status(400).json({ error: 'Kişi fotoğrafı bulunamadı' });
+    if (!fs.existsSync(photoPath)) return sendError(res, 400, 'persona_photo_missing', 'Kişi fotoğrafı bulunamadı');
 
     // Upload both images to fal CDN
     const [personaUrl, productUrl] = await Promise.all([
@@ -284,16 +300,16 @@ app.post('/api/compose', upload.single('productImage'), async (req, res) => {
         if (result.ok && result.body?.images?.[0]?.url) {
           return res.json({ url: result.body.images[0].url, cost: COMPOSE_COST });
         }
-        return res.status(500).json({ error: 'Görsel oluşturuldu ama URL alınamadı' });
+        return sendError(res, 500, 'compose_no_url', 'Görsel oluşturuldu ama URL alınamadı');
       }
       if (status.status !== 'IN_PROGRESS' && status.status !== 'IN_QUEUE') {
-        return res.status(500).json({ error: `Compose hatası: ${status.status}` });
+        return sendError(res, 500, 'compose_failed', `Compose hatası: ${status.status}`, { status: status.status });
       }
     }
-    return res.status(500).json({ error: 'Compose zaman aşımı' });
+    return sendError(res, 500, 'compose_timeout', 'Compose zaman aşımı');
   } catch (e) {
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -312,9 +328,9 @@ app.post('/api/produce', async (req, res) => {
       }
     } else if (personaId) {
       const persona = loadPersonas().find(p => p.id === personaId);
-      if (!persona) return res.status(400).json({ error: 'Kişi bulunamadı' });
+      if (!persona) return sendError(res, 400, 'persona_not_found', 'Kişi bulunamadı');
       const photoPath = path.join(PERSONAS_DIR, persona.photoFileName);
-      if (!fs.existsSync(photoPath)) return res.status(400).json({ error: 'Kişi fotoğrafı bulunamadı' });
+      if (!fs.existsSync(photoPath)) return sendError(res, 400, 'persona_photo_missing', 'Kişi fotoğrafı bulunamadı');
       resolvedImageUrl = await falUpload(photoPath, persona.mimeType, persona.photoFileName);
       personaName = persona.name;
     }
@@ -365,7 +381,7 @@ app.post('/api/produce', async (req, res) => {
     pollJob(jobId); // background
     res.json({ jobId });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -397,17 +413,18 @@ async function pollJob(jobId) {
       const result = await falResult(job.endpoint, job.requestId);
       if (!result.ok) {
         if (result.status === 422) {
-          upsertJob({ id: jobId, status: 'rejected', error: 'Prompt rejected by fal (content/format). No charge. Try simpler prompt.' });
+          upsertJob({ id: jobId, status: 'rejected', ...jobError('job_rejected', 'Prompt rejected by fal (content/format). No charge. Try simpler prompt.') });
         } else if (result.status === 500) {
-          upsertJob({ id: jobId, status: 'mcp_error', error: 'fal produced the video but result fetch failed. Check fal.ai/dashboard/requests for the URL.' });
+          upsertJob({ id: jobId, status: 'mcp_error', ...jobError('job_result_unavailable', 'fal produced the video but result fetch failed. Check fal.ai/dashboard/requests for the URL.') });
         } else {
-          upsertJob({ id: jobId, status: 'error', error: `Result fetch ${result.status}: ${String(result.body).slice(0, 200)}` });
+          const detail = String(result.body).slice(0, 200);
+          upsertJob({ id: jobId, status: 'error', ...jobError('job_result_error', `Result fetch ${result.status}: ${detail}`, { status: result.status, detail }) });
         }
         return;
       }
       const videoUrl = result.body?.video?.url;
       if (!videoUrl) {
-        upsertJob({ id: jobId, status: 'error', error: 'No video URL in result' });
+        upsertJob({ id: jobId, status: 'error', ...jobError('job_no_video_url', 'No video URL in result') });
         return;
       }
       upsertJob({ id: jobId, status: 'subtitling', videoUrl });
@@ -415,9 +432,9 @@ async function pollJob(jobId) {
       return;
     }
     // Anything else = treat as error
-    upsertJob({ id: jobId, status: 'error', error: `Unexpected status: ${status.status}` });
+    upsertJob({ id: jobId, status: 'error', ...jobError('job_unexpected_status', `Unexpected status: ${status.status}`, { status: status.status }) });
   } catch (e) {
-    upsertJob({ id: jobId, status: 'error', error: e.message });
+    upsertJob({ id: jobId, status: 'error', ...jobError('server_error', e.message, { detail: e.message }) });
   }
 }
 
@@ -450,18 +467,18 @@ async function applySubtitles(jobId, videoUrl, language) {
           upsertJob({ id: jobId, status: 'completed', subtitledUrl: r.body.video.url, transcription: r.body.transcription || null });
           return;
         }
-        upsertJob({ id: jobId, status: 'partial', error: 'Video ready but subtitle step failed; video URL is the unsubtitled version.' });
+        upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_failed', 'Video ready but subtitle step failed; video URL is the unsubtitled version.') });
         return;
       }
       if (status.status !== 'IN_PROGRESS' && status.status !== 'IN_QUEUE') {
-        upsertJob({ id: jobId, status: 'partial', error: `Subtitle status ${status.status}; video URL is unsubtitled.` });
+        upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_status', `Subtitle status ${status.status}; video URL is unsubtitled.`, { status: status.status }) });
         return;
       }
       await new Promise(r => setTimeout(r, 5000));
     }
-    upsertJob({ id: jobId, status: 'partial', error: 'Subtitle timeout; video URL is unsubtitled.' });
+    upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_timeout', 'Subtitle timeout; video URL is unsubtitled.') });
   } catch (e) {
-    upsertJob({ id: jobId, status: 'partial', error: `Subtitle error: ${e.message}` });
+    upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_error', `Subtitle error: ${e.message}`, { detail: e.message }) });
   }
 }
 

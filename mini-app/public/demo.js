@@ -51,14 +51,15 @@
   ];
 
   const MIN = 60 * 1000;
-  function job(i, agoMs, product, style, level, duration, status, persona, error) {
+  // errorCode mirrors server.js jobError(); the UI translates it, `error` is the raw fallback text
+  function job(i, agoMs, product, style, level, duration, status, persona, error, errorCode) {
     const c = fakeCost(new URLSearchParams({ level, duration }));
     return {
       id: 'demo' + String(i).padStart(12, '0'),
       createdAt: new Date(startedAt - agoMs).toISOString(),
       product, benefit: '', style, level, duration, language: 'tr',
       personaName: persona, status, cost: c,
-      videoUrl: null, subtitledUrl: null, error: error || null
+      videoUrl: null, subtitledUrl: null, error: error || null, errorCode: errorCode || null, errorVars: null
     };
   }
   // newest first (same order as the real server)
@@ -67,9 +68,9 @@
     job(2, 95 * 1000,   'Nova Headphones',   'problem-cozum',   'premium',  '6s',  'generating', 'Liam'),
     job(3, 3.4 * MIN,   'Aurora Candle',     'luks-estetik',    'standart', '8s',  'subtitling', null),
     job(4, 25 * MIN,    'Pure Coffee',       'heyecanli-kesif', 'ekonomik', '4s',  'completed',  'Sofia'),
-    job(5, 120 * MIN,   'Trail Bottle',      'uzman-tavsiyesi', 'standart', '10',  'partial',    null, 'Subtitle timeout; video URL is unsubtitled.'),
-    job(6, 180 * MIN,   'Bloom Skincare',    'once-sonra',      'premium',  '8s',  'rejected',   'Emma', 'Prompt rejected by fal (content/format). No charge. Try simpler prompt.'),
-    job(7, 300 * MIN,   'Echo Speaker',      'komik-eglenceli', 'standart', '6s',  'error',      null, 'No video URL in result')
+    job(5, 120 * MIN,   'Trail Bottle',      'uzman-tavsiyesi', 'standart', '10',  'partial',    null, 'Subtitle timeout; video URL is unsubtitled.', 'subtitle_timeout'),
+    job(6, 180 * MIN,   'Bloom Skincare',    'once-sonra',      'premium',  '8s',  'rejected',   'Emma', 'Prompt rejected by fal (content/format). No charge. Try simpler prompt.', 'job_rejected'),
+    job(7, 300 * MIN,   'Echo Speaker',      'komik-eglenceli', 'standart', '6s',  'error',      null, 'No video URL in result', 'job_no_video_url')
   ];
 
   // --- ?draft= / ?focus= ----------------------------------------------
