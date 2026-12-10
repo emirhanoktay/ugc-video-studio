@@ -39,7 +39,8 @@
       { code: 'en', label: 'English' },
       { code: 'de', label: 'Deutsch' },
       { code: 'fr', label: 'Français' },
-      { code: 'es', label: 'Español' }
+      { code: 'es', label: 'Español' },
+      { code: 'ar', label: 'العربية' }
     ]
   };
 

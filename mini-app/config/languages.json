@@ -7,6 +7,7 @@
     "en": { "label": "English",  "speechName": "English", "accent": "native American English accent",       "subtitleCode": "en", "accentWithoutDialog": true },
     "de": { "label": "Deutsch",  "speechName": "German",  "accent": "native German accent",                  "subtitleCode": "de", "accentWithoutDialog": true },
     "fr": { "label": "Français", "speechName": "French",  "accent": "native French accent",                  "subtitleCode": "fr", "accentWithoutDialog": true },
-    "es": { "label": "Español",  "speechName": "Spanish", "accent": "neutral Latin American Spanish accent", "subtitleCode": "es", "accentWithoutDialog": true }
+    "es": { "label": "Español",  "speechName": "Spanish", "accent": "neutral Latin American Spanish accent", "subtitleCode": "es", "accentWithoutDialog": true },
+    "ar": { "label": "العربية", "speechName": "Arabic", "accent": "native Gulf Arabic dialect, Saudi/Emirati accent", "subtitleCode": "ar", "accentWithoutDialog": true, "subtitleFont": "Cairo" }
   }
 }

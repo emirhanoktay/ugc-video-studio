@@ -85,6 +85,7 @@ const MODELS_T2V = {
   uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' }
 };
 const SUBTITLE_ENDPOINT = 'fal-ai/workflow-utilities/auto-subtitle';
+const DEFAULT_SUBTITLE_FONT = 'Montserrat';
 const COMPOSE_ENDPOINT = 'fal-ai/nano-banana/edit';
 const COMPOSE_COST = 0.04; // $0.04 per image
 
@@ -441,11 +442,12 @@ async function pollJob(jobId) {
 async function applySubtitles(jobId, videoUrl, language) {
   try {
     // Jobs created before multi-language support have no language field; resolveLanguage falls back to the default (tr).
-    const subtitleCode = LANGUAGE_CONFIG.languages[resolveLanguage(language)].subtitleCode;
+    const lang = LANGUAGE_CONFIG.languages[resolveLanguage(language)];
     const submit = await falSubmit(SUBTITLE_ENDPOINT, {
       video_url: videoUrl,
-      language: subtitleCode,
-      font_name: 'Montserrat',
+      language: lang.subtitleCode,
+      // Montserrat has no Arabic glyphs; a language can name its own Google Font in config.
+      font_name: lang.subtitleFont || DEFAULT_SUBTITLE_FONT,
       font_size: 90,
       font_weight: 'bold',
       font_color: 'white',

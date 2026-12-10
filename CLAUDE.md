@@ -1,6 +1,6 @@
 # UGC Video Studio
 
-Multi-language UGC ad videos (TR/EN/DE/FR/ES; default: Turkish) produced from a local web dashboard (UI: TR/EN), powered by fal.ai. Videos longer than 8 s (Seedance) are currently locked to Turkish (see `mini-app/config/languages.json`).
+Multi-language UGC ad videos (TR/EN/DE/FR/ES/AR; default: Turkish; Arabic = Gulf dialect, subtitles use the Cairo font) produced from a local web dashboard (UI: TR/EN), powered by fal.ai. Videos longer than 8 s (Seedance) are currently locked to Turkish (see `mini-app/config/languages.json`).
 Stack: Node + Express backend (`mini-app/server.js`), vanilla HTML/JS/CSS frontend (`mini-app/public/`), video generation via fal.ai.
 
 ## Run

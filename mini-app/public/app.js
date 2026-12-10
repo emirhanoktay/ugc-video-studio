@@ -763,7 +763,7 @@ function renderJobs(jobs) {
       jobVideoHtml(j, videoUrl) +
       '<div class="job-meta">' +
         '<div class="job-head">' +
-          '<div class="title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
+          '<div class="title" dir="auto">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
           '<span class="status ' + j.status + '">' + statusLabel(j.status) + '</span>' +
         '</div>' +
         '<div class="job-sub">' + sub + '</div>' +
@@ -919,7 +919,7 @@ function renderActivity(jobs) {
     const icon = STATUS_ICONS[j.status] || '●';
     return '<div class="activity-card status-' + j.status + '">' +
       '<div class="activity-time">' + timeAgo(j.createdAt) + '</div>' +
-      '<div class="activity-card-title">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
+      '<div class="activity-card-title" dir="auto">' + escapeHtml(j.product || t('jobs.defaultProduct')) + '</div>' +
       '<div class="activity-card-status">' + icon + ' ' + statusLabel(j.status) + '</div>' +
       '<div class="activity-tags">' +
         '<span class="activity-tag">' + escapeHtml(styleLabel(j.style)) + '</span>' +
