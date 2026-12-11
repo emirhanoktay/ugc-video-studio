@@ -3,7 +3,7 @@
   "longVideoLanguage": "tr",
   "longVideoNote": "8 sn üstü videolar şimdilik yalnızca Türkçe üretilebilir (diğer diller bu modelde henüz doğrulanmadı).",
   "languages": {
-    "tr": { "label": "Türkçe",   "speechName": "Turkish", "accent": "native Turkish accent",                 "subtitleCode": "tr", "accentWithoutDialog": false },
+    "tr": { "label": "Türkçe",   "speechName": "Turkish", "accent": "native Turkish accent, clear pronunciation", "subtitleCode": "tr", "accentWithoutDialog": true },
     "en": { "label": "English",  "speechName": "English", "accent": "native American English accent",       "subtitleCode": "en", "accentWithoutDialog": true },
     "de": { "label": "Deutsch",  "speechName": "German",  "accent": "native German accent",                  "subtitleCode": "de", "accentWithoutDialog": true },
     "fr": { "label": "Français", "speechName": "French",  "accent": "native French accent",                  "subtitleCode": "fr", "accentWithoutDialog": true },
