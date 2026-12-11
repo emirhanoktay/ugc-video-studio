@@ -129,6 +129,7 @@ const ERROR_KEYS = {
   compose_failed: 'err.composeFailed',
   compose_timeout: 'err.composeTimeout',
   upload_no_file: 'err.uploadNoFile',
+  invalid_duration: 'err.invalidDuration',
   file_too_large: 'err.fileTooLarge',
   upload_invalid: 'err.uploadInvalid',
   invalid_request: 'err.invalidRequest',

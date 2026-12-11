@@ -55,3 +55,24 @@ test('parseFalError: plain text with moderation keyword; string detail; empty', 
   assert.equal(parseFalError('').detail, '');
   assert.equal(parseFalError(undefined).isContentRejection, false);
 });
+
+test('invalid duration error carries code and vars for a 400 answer', () => {
+  const { parseSeedanceDuration } = require('../lib/payload');
+  try {
+    parseSeedanceDuration('20s');
+    assert.fail('should throw');
+  } catch (e) {
+    assert.equal(e.code, 'invalid_duration');
+    assert.deepEqual(e.vars, { value: '20s', allowed: '4–15' });
+  }
+  assert.equal(parseSeedanceDuration('9s'), 9);
+  assert.throws(() => buildSeedancePayload({ prompt: 'a', duration: '3' }), e => e.code === 'invalid_duration');
+});
+
+test('validateDuration: only 4/6/8 and 9-15 pass, everything else throws invalid_duration', () => {
+  const { validateDuration } = require('../lib/payload');
+  for (const ok of ['4s', '6s', '8s', '8', '9', '10', '12', 15, '15s']) assert.ok(validateDuration(ok) >= 4, String(ok));
+  for (const bad of ['3s', '5s', '7s', '16', '20s', 'abc', '', null, undefined, '8.5s', '-4s']) {
+    assert.throws(() => validateDuration(bad), e => e.code === 'invalid_duration' && e.vars.allowed === '4, 6, 8, 9–15', String(bad));
+  }
+});

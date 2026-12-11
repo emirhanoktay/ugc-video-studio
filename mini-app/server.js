@@ -157,7 +157,7 @@ async function falUpload(filePath, mimeType, fileName) {
 
 // === Prompt builder + language config (see lib/prompt.js, config/languages.json) ===
 const { LANGUAGE_CONFIG, resolveLanguage, buildPrompt } = require('./lib/prompt');
-const { buildSeedancePayload } = require('./lib/payload');
+const { buildSeedancePayload, validateDuration } = require('./lib/payload');
 const { parseFalError } = require('./lib/fal-error');
 const { mapRequestError } = require('./lib/upload-errors');
 
@@ -325,6 +325,10 @@ app.post('/api/produce', async (req, res) => {
   try {
     const { product, benefit, style = 'samimi-itiraf', level = 'standart', duration = '8s', dialog = '', imageUrl = '', personaId = '', composedImageUrl = '', language: requestedLanguage } = req.body;
 
+    // Reject unsupported durations now (400), before any upload or fal call (anything invalid would otherwise reach fal).
+    try { validateDuration(duration); }
+    catch (e) { return sendError(res, 400, e.code || 'invalid_duration', e.message, e.vars); }
+
     // Resolve image: composedImageUrl > persona photo > uploaded image
     let resolvedImageUrl = imageUrl;
     let personaName = null;
@@ -389,6 +393,7 @@ app.post('/api/produce', async (req, res) => {
     pollJob(jobId); // background
     res.json({ jobId });
   } catch (e) {
+    if (e.code === 'invalid_duration') return sendError(res, 400, e.code, e.message, e.vars);
     sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });

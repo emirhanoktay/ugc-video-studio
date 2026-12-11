@@ -164,6 +164,7 @@
   "err.composeFailed": "Görsel birleştirme başarısız (durum: {status}).",
   "err.composeTimeout": "Görsel birleştirme zaman aşımına uğradı.",
   "err.uploadNoFile": "Dosya gönderilmedi.",
+  "err.invalidDuration": "Bu süre desteklenmiyor: {value}. Geçerli süreler: {allowed} sn.",
   "err.fileTooLarge": "Dosya çok büyük (en fazla {maxMb} MB).",
   "err.uploadInvalid": "Yükleme reddedildi: {detail}",
   "err.invalidRequest": "İstek geçerli bir JSON değil.",
