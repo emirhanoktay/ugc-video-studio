@@ -20,3 +20,16 @@ test('empty dialog keeps working for every configured language', () => {
     assert.match(p, new RegExp(`speaks softly in ${LANGUAGE_CONFIG.languages[code].speechName}`), code);
   }
 });
+
+test('empty dialog: every language gets the short / clear / 6-second instruction', () => {
+  for (const code of Object.keys(LANGUAGE_CONFIG.languages)) {
+    const p = buildPrompt({ ...base, dialog: '', language: code });
+    assert.match(p, /at most 12 words, spoken clearly and slowly, finishing within 6 seconds/, code);
+  }
+});
+
+test('user-written dialog path is unchanged (quoted, no pacing rewrite)', () => {
+  const p = buildPrompt({ ...base, dialog: 'Merhaba dunya', language: 'tr' });
+  assert.match(p, /\(native Turkish accent, clear pronunciation, warm natural tone\):\n"Merhaba dunya"/);
+  assert.doesNotMatch(p, /at most 12 words/);
+});

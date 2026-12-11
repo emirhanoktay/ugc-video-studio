@@ -28,6 +28,10 @@ const PERSONA_STYLE_SUBJECT = 'The relatable person from the reference image';
 const DEFAULT_SPEAKER = 'She';
 const PERSONA_SPEAKER = 'The person from the reference image';
 
+// When the user gives no dialog the video model invents the line itself; keep it short and clear so it fits an 8 s video.
+const MAX_SPOKEN_WORDS = 12;
+const MAX_SPEECH_SECONDS = 6;
+
 function buildPrompt({ product, benefit, style, dialog, image, language, hasPersona = false }) {
   const lang = LANGUAGE_CONFIG.languages[resolveLanguage(language)];
   const styleBlock = (STYLE_PRESETS[style] || STYLE_PRESETS['samimi-itiraf'])
@@ -38,7 +42,7 @@ function buildPrompt({ product, benefit, style, dialog, image, language, hasPers
   const refLine = image ? 'Animate based on the provided reference image.' : '';
   const dialogLine = dialog
     ? `${speaker} speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone):\n"${dialog}"`
-    : `${speaker} speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, delivering a single short authentic line about the product.`;
+    : `${speaker} speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, saying one short authentic sentence about the product: at most ${MAX_SPOKEN_WORDS} words, spoken clearly and slowly, finishing within ${MAX_SPEECH_SECONDS} seconds.`;
   return [
     styleBlock,
     productLine,
