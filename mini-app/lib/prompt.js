@@ -32,6 +32,26 @@ const PERSONA_SPEAKER = 'The person from the reference image';
 const MAX_SPOKEN_WORDS = 12;
 const MAX_SPEECH_SECONDS = 6;
 
+const wordCount = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+
+// Builds the short spoken sentence used when the user wrote no dialog, from the language's template.
+// The benefit is cut word by word so the whole sentence stays within MAX_SPOKEN_WORDS.
+// Returns null when the language has no template (the model then invents the line itself).
+function buildFallbackDialog(lang, product, benefit) {
+  const withBenefit = lang.fallbackLine;
+  const withoutBenefit = lang.fallbackLineNoBenefit;
+  const name = (product || '').trim();
+  if (!withBenefit || !withoutBenefit || !name) return null;
+  const fill = (tpl, b) => tpl.replace('{product}', name).replace('{benefit}', b);
+  let words = (benefit || '').trim().replace(/[.!?。]+$/, '').split(/\s+/).filter(Boolean);
+  while (words.length > 0) {
+    const line = fill(withBenefit, words.join(' '));
+    if (wordCount(line) <= MAX_SPOKEN_WORDS) return line;
+    words = words.slice(0, -1);
+  }
+  return fill(withoutBenefit, '');
+}
+
 function buildPrompt({ product, benefit, style, dialog, image, language, hasPersona = false }) {
   const lang = LANGUAGE_CONFIG.languages[resolveLanguage(language)];
   const styleBlock = (STYLE_PRESETS[style] || STYLE_PRESETS['samimi-itiraf'])
@@ -40,8 +60,11 @@ function buildPrompt({ product, benefit, style, dialog, image, language, hasPers
   const productLine = product ? `The video promotes ${product}.` : '';
   const benefitLine = benefit ? `Key message: ${benefit}.` : '';
   const refLine = image ? 'Animate based on the provided reference image.' : '';
+  const fallbackDialog = dialog ? null : buildFallbackDialog(lang, product, benefit);
   const dialogLine = dialog
     ? `${speaker} speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone):\n"${dialog}"`
+    : fallbackDialog
+    ? `${speaker} speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone), saying exactly this one short sentence, spoken clearly and slowly, finishing within ${MAX_SPEECH_SECONDS} seconds:\n"${fallbackDialog}"`
     : `${speaker} speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, saying one short authentic sentence about the product: at most ${MAX_SPOKEN_WORDS} words, spoken clearly and slowly, finishing within ${MAX_SPEECH_SECONDS} seconds.`;
   return [
     styleBlock,
@@ -53,4 +76,4 @@ function buildPrompt({ product, benefit, style, dialog, image, language, hasPers
   ].filter(Boolean).join('\n\n');
 }
 
-module.exports = { LANGUAGE_CONFIG, STYLE_PRESETS, resolveLanguage, buildPrompt };
+module.exports = { LANGUAGE_CONFIG, STYLE_PRESETS, resolveLanguage, buildPrompt, buildFallbackDialog, MAX_SPOKEN_WORDS };
