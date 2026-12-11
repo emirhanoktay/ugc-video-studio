@@ -71,23 +71,26 @@ function savePersonas(personas) {
 }
 
 // === Model selection (mirrors the SKILL.md decision tree) ===
+// Price status (fal.ai dashboard check): VERIFIED = Veo Lite i2v ($0.08/s), Veo Fast t2v ($0.15/s),
+// auto-subtitle ($0.03 flat per video), nano-banana compose ($0.04). NOT verified = every other pricePerSec below.
 const MODELS = {
-  ekonomik:  { endpoint: 'fal-ai/veo3.1/lite/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.05, family: 'veo' },
-  standart:  { endpoint: 'fal-ai/veo3.1/fast/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' },
-  premium:   { endpoint: 'fal-ai/veo3.1/image-to-video',      durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' },
-  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/image-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' }
+  ekonomik:  { endpoint: 'fal-ai/veo3.1/lite/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.08, family: 'veo' }, // verified
+  standart:  { endpoint: 'fal-ai/veo3.1/fast/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // not verified
+  premium:   { endpoint: 'fal-ai/veo3.1/image-to-video',      durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' }, // not verified
+  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/image-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' } // not verified
 };
 // text-to-video endpoints for users without an uploaded image
 const MODELS_T2V = {
-  ekonomik:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // lite t2v not exposed; fall back to fast
-  standart:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' },
-  premium:   { endpoint: 'fal-ai/veo3.1',       durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' },
-  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' }
+  ekonomik:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // verified; lite t2v not exposed, falls back to fast
+  standart:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // verified
+  premium:   { endpoint: 'fal-ai/veo3.1',       durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' }, // not verified
+  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' } // not verified
 };
 const SUBTITLE_ENDPOINT = 'fal-ai/workflow-utilities/auto-subtitle';
 const DEFAULT_SUBTITLE_FONT = 'Montserrat';
 const COMPOSE_ENDPOINT = 'fal-ai/nano-banana/edit';
-const COMPOSE_COST = 0.04; // $0.04 per image
+const COMPOSE_COST = 0.04; // $0.04 per image (verified)
+const SUBTITLE_COST = 0.03; // flat per video, not per second/minute (verified)
 
 function pickModel(level, hasImage, duration) {
   // Force "uzun" if duration > 8
@@ -101,7 +104,7 @@ function estimateCost(level, duration, compose = false, hasImage = false) {
   // Must mirror /api/produce: no image => text-to-video table (MODELS_T2V), which has different prices.
   const m = pickModel(level, hasImage, duration);
   const video = m.pricePerSec * dur;
-  const subtitle = 0.03 * (dur / 60); // $0.03/min
+  const subtitle = SUBTITLE_COST; // flat $0.03 per video (verified, all videos up to 15 s)
   const composeCost = compose ? COMPOSE_COST : 0;
   return { video: +video.toFixed(2), subtitle: +subtitle.toFixed(3), compose: +composeCost.toFixed(2), total: +(video + subtitle + composeCost).toFixed(2) };
 }
