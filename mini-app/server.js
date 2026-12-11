@@ -158,6 +158,7 @@ async function falUpload(filePath, mimeType, fileName) {
 const { LANGUAGE_CONFIG, resolveLanguage, buildPrompt } = require('./lib/prompt');
 const { buildSeedancePayload } = require('./lib/payload');
 const { parseFalError } = require('./lib/fal-error');
+const { mapRequestError } = require('./lib/upload-errors');
 
 // === Express app ===
 const app = express();
@@ -494,6 +495,14 @@ async function applySubtitles(jobId, videoUrl, language) {
     upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_error', `Subtitle error: ${e.message}`, { detail: e.message }) });
   }
 }
+
+// JSON error responses for upload / body-parser errors (instead of Express's default HTML page)
+app.use((err, req, res, next) => {
+  const mapped = mapRequestError(err);
+  if (mapped) return sendError(res, mapped.status, mapped.code, mapped.message, mapped.vars);
+  console.error('[unhandled]', req.method, req.path, err && err.message);
+  sendError(res, 500, 'server_error', err && err.message ? err.message : 'Server error', { detail: err && err.message ? err.message : '' });
+});
 
 // Resume any jobs left mid-flight on restart
 function resumePending() {
