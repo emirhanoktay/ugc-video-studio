@@ -19,7 +19,7 @@
   const startedAt = Date.now();
 
   // --- fake data -------------------------------------------------------
-  const PRICE_PER_SEC = { ekonomik: 0.08, standart: 0.15, premium: 0.40, long: 0.10 }; // only ekonomik (Lite) is verified; others mirror server.js
+  const PRICE_PER_SEC = { ekonomik: 0.08, standart: 0.15, premium: 0.40, long: 0.24 }; // mirrors server.js (Lite, Fast, Seedance i2v measured; Premium not verified)
   function fakeCost(query) {
     const level = query.get('level') || 'standart';
     const dur = parseInt(String(query.get('duration') || '8s').replace('s', ''), 10) || 8;

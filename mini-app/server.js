@@ -72,19 +72,20 @@ function savePersonas(personas) {
 
 // === Model selection (mirrors the SKILL.md decision tree) ===
 // Price status (fal.ai dashboard check): VERIFIED = Veo Lite i2v ($0.08/s), Veo Fast t2v ($0.15/s),
-// auto-subtitle ($0.03 flat per video), nano-banana compose ($0.04). NOT verified = every other pricePerSec below.
+// auto-subtitle ($0.03 flat per video), nano-banana compose ($0.04), Veo Fast i2v ($0.15/s), Seedance Fast i2v (~$0.24/s, measured once).
+// NOT verified = Premium and Seedance t2v.
 const MODELS = {
   ekonomik:  { endpoint: 'fal-ai/veo3.1/lite/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.08, family: 'veo' }, // verified
   standart:  { endpoint: 'fal-ai/veo3.1/fast/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // not verified
   premium:   { endpoint: 'fal-ai/veo3.1/image-to-video',      durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' }, // not verified
-  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/image-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' } // not verified
+  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/image-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.24, family: 'seedance' } // measured: 9 s i2v 720p = $2.22 total (balance diff, incl. $0.03 subtitle)
 };
 // text-to-video endpoints for users without an uploaded image
 const MODELS_T2V = {
   ekonomik:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // verified; lite t2v not exposed, falls back to fast
   standart:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // verified
   premium:   { endpoint: 'fal-ai/veo3.1',       durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' }, // not verified
-  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' } // not verified
+  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.24, family: 'seedance' } // not measured; assumed equal to i2v (same model family)
 };
 const SUBTITLE_ENDPOINT = 'fal-ai/workflow-utilities/auto-subtitle';
 const DEFAULT_SUBTITLE_FONT = 'Montserrat';
