@@ -45,6 +45,22 @@ function upsertJob(job) {
   saveJobs(jobs);
 }
 
+// === Error responses ===
+// `error` keeps the original text (backward compatible); `errorCode` (+ `errorVars`) lets the
+// frontend show the message in the interface language (i18n key err.<code>).
+function errorBody(code, message, vars) {
+  const body = { error: message, errorCode: code };
+  if (vars) body.errorVars = vars;
+  return body;
+}
+function sendError(res, httpStatus, code, message, vars) {
+  return res.status(httpStatus).json(errorBody(code, message, vars));
+}
+// Fields for a failed/partial job record (merged into upsertJob)
+function jobError(code, message, vars) {
+  return { error: message, errorCode: code, errorVars: vars || null };
+}
+
 // === Personas storage ===
 function loadPersonas() {
   try { return JSON.parse(fs.readFileSync(PERSONAS_FILE, 'utf8')); }
@@ -55,22 +71,27 @@ function savePersonas(personas) {
 }
 
 // === Model selection (mirrors the SKILL.md decision tree) ===
+// Price status (fal.ai dashboard check): VERIFIED = Veo Lite i2v ($0.08/s), Veo Fast t2v ($0.15/s),
+// auto-subtitle ($0.03 flat per video), nano-banana compose ($0.04), Veo Fast i2v ($0.15/s), Seedance Fast i2v (~$0.24/s, measured once).
+// NOT verified = Premium and Seedance t2v.
 const MODELS = {
-  ekonomik:  { endpoint: 'fal-ai/veo3.1/lite/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.05, family: 'veo' },
-  standart:  { endpoint: 'fal-ai/veo3.1/fast/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' },
-  premium:   { endpoint: 'fal-ai/veo3.1/image-to-video',      durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' },
-  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/image-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' }
+  ekonomik:  { endpoint: 'fal-ai/veo3.1/lite/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.08, family: 'veo' }, // verified
+  standart:  { endpoint: 'fal-ai/veo3.1/fast/image-to-video', durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // not verified
+  premium:   { endpoint: 'fal-ai/veo3.1/image-to-video',      durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' }, // not verified
+  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/image-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.24, family: 'seedance' } // measured: 9 s i2v 720p = $2.22 total (balance diff, incl. $0.03 subtitle)
 };
 // text-to-video endpoints for users without an uploaded image
 const MODELS_T2V = {
-  ekonomik:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // lite t2v not exposed; fall back to fast
-  standart:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' },
-  premium:   { endpoint: 'fal-ai/veo3.1',       durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' },
-  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.10, family: 'seedance' }
+  ekonomik:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // verified; lite t2v not exposed, falls back to fast
+  standart:  { endpoint: 'fal-ai/veo3.1/fast',  durations: ['4s','6s','8s'], pricePerSec: 0.15, family: 'veo' }, // verified
+  premium:   { endpoint: 'fal-ai/veo3.1',       durations: ['4s','6s','8s'], pricePerSec: 0.40, family: 'veo' }, // not verified
+  uzun:      { endpoint: 'bytedance/seedance-2.0/fast/text-to-video', durations: ['4','5','6','7','8','9','10','11','12','13','14','15'], pricePerSec: 0.24, family: 'seedance' } // not measured; assumed equal to i2v (same model family)
 };
 const SUBTITLE_ENDPOINT = 'fal-ai/workflow-utilities/auto-subtitle';
+const DEFAULT_SUBTITLE_FONT = 'Montserrat';
 const COMPOSE_ENDPOINT = 'fal-ai/nano-banana/edit';
-const COMPOSE_COST = 0.04; // $0.04 per image
+const COMPOSE_COST = 0.04; // $0.04 per image (verified)
+const SUBTITLE_COST = 0.03; // flat per video, not per second/minute (verified)
 
 function pickModel(level, hasImage, duration) {
   // Force "uzun" if duration > 8
@@ -79,11 +100,12 @@ function pickModel(level, hasImage, duration) {
   const table = hasImage ? MODELS : MODELS_T2V;
   return { level, ...table[level] };
 }
-function estimateCost(level, duration, compose = false) {
+function estimateCost(level, duration, compose = false, hasImage = false) {
   const dur = parseInt(String(duration).replace('s',''), 10);
-  const m = pickModel(level, true, duration);
+  // Must mirror /api/produce: no image => text-to-video table (MODELS_T2V), which has different prices.
+  const m = pickModel(level, hasImage, duration);
   const video = m.pricePerSec * dur;
-  const subtitle = 0.03 * (dur / 60); // $0.03/min
+  const subtitle = SUBTITLE_COST; // flat $0.03 per video (verified, all videos up to 15 s)
   const composeCost = compose ? COMPOSE_COST : 0;
   return { video: +video.toFixed(2), subtitle: +subtitle.toFixed(3), compose: +composeCost.toFixed(2), total: +(video + subtitle + composeCost).toFixed(2) };
 }
@@ -133,35 +155,11 @@ async function falUpload(filePath, mimeType, fileName) {
   return file_url;
 }
 
-// === Prompt builder (mirrors prompt-rehberi.md spirit) ===
-const STYLE_PRESETS = {
-  'samimi-itiraf': 'Vertical handheld selfie-style video. A relatable woman in her late 20s in a soft home setting, talking to camera with a warm sincere casual tone. Natural daylight, slight handheld shake. First 2 seconds: an honest attention-grabbing opener. Authentic, unpolished, trustworthy mood.',
-  'heyecanli-kesif': 'Vertical handheld video, energetic and bright. A person excitedly opens packaging, quick close-ups, genuine surprise on their face. Dynamic but smooth camera, vibrant lighting. First 2 seconds: the box with an excited reaction.',
-  'problem-cozum': 'Vertical video. Opens on a relatable everyday frustration shown in first 2 seconds with slightly annoyed expression. Then product appears and mood shifts to relief and satisfaction. Handheld, natural light, expressive face.',
-  'sokak-roportaji': 'Vertical street-interview style on a busy sidewalk. Casual candid mood. A passerby answers naturally and positively, authentic reactions. Handheld documentary feel, natural outdoor light, blurred city background.',
-  'luks-estetik': 'Vertical cinematic video, premium aesthetic. Slow elegant camera movement. Macro detail shots, soft directional lighting, refined color grading, shallow depth of field. Minimal sophisticated mood. Luxurious aspirational atmosphere with subtle ambient sound.',
-  'komik-eglenceli': 'Vertical video, comedic and exaggerated. An over-the-top funny scenario, expressive acting, playful timing, bright energetic look. First 2 seconds: an unexpected humorous hook. Light, funny, shareable mood.',
-  'uzman-tavsiyesi': 'Vertical video, credible and clean look. A knowledgeable trustworthy person in a professional-but-approachable setting, steady camera, soft professional lighting, confident posture. First 2 seconds: an authority-building opener.',
-  'once-sonra': 'Vertical video showing a clear before-and-after transformation. First 2 seconds: the "before" state with a hook line. Then product is introduced, transitioning to the improved "after" state. Handheld, natural light, honest framing. Convincing results-driven mood.'
-};
-
-function buildPrompt({ product, benefit, style, dialog, image }) {
-  const styleBlock = STYLE_PRESETS[style] || STYLE_PRESETS['samimi-itiraf'];
-  const productLine = product ? `The video promotes ${product}.` : '';
-  const benefitLine = benefit ? `Key message: ${benefit}.` : '';
-  const refLine = image ? 'Animate based on the provided reference image.' : '';
-  const dialogLine = dialog
-    ? `She speaks softly in Turkish (native Turkish accent, warm natural tone):\n"${dialog}"`
-    : 'She speaks softly in Turkish with a warm natural tone, delivering a single short authentic line about the product.';
-  return [
-    styleBlock,
-    productLine,
-    benefitLine,
-    refLine,
-    dialogLine,
-    'Subtle natural ambient sound, no background music. Photorealistic. No on-screen text, no captions, no subtitles.'
-  ].filter(Boolean).join('\n\n');
-}
+// === Prompt builder + language config (see lib/prompt.js, config/languages.json) ===
+const { LANGUAGE_CONFIG, resolveLanguage, buildPrompt } = require('./lib/prompt');
+const { buildSeedancePayload, validateDuration } = require('./lib/payload');
+const { parseFalError } = require('./lib/fal-error');
+const { mapRequestError } = require('./lib/upload-errors');
 
 // === Express app ===
 const app = express();
@@ -171,6 +169,17 @@ app.use(express.static(path.join(__dirname, 'public')));
 const upload = multer({ dest: UPLOADS_DIR, limits: { fileSize: 25 * 1024 * 1024 } });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, key: FAL_KEY ? 'present' : 'missing' }));
+
+// === Languages API (video speech + subtitle language) ===
+app.get('/api/languages', (req, res) => {
+  const languages = Object.entries(LANGUAGE_CONFIG.languages).map(([code, l]) => ({ code, label: l.label }));
+  res.json({
+    defaultLanguage: LANGUAGE_CONFIG.defaultLanguage,
+    longVideoLanguage: LANGUAGE_CONFIG.longVideoLanguage,
+    longVideoNote: LANGUAGE_CONFIG.longVideoNote,
+    languages
+  });
+});
 
 // === Balance API ===
 app.get('/api/balance', async (req, res) => {
@@ -201,8 +210,8 @@ app.get('/api/personas', (req, res) => res.json(loadPersonas()));
 
 app.post('/api/personas', upload.single('photo'), (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Fotoğraf gerekli' });
-    if (!req.body.name?.trim()) return res.status(400).json({ error: 'İsim gerekli' });
+    if (!req.file) return sendError(res, 400, 'persona_photo_required', 'Fotoğraf gerekli');
+    if (!req.body.name?.trim()) return sendError(res, 400, 'persona_name_required', 'İsim gerekli');
 
     const id = crypto.randomBytes(8).toString('hex');
     const ext = path.extname(req.file.originalname) || '.jpg';
@@ -217,7 +226,7 @@ app.post('/api/personas', upload.single('photo'), (req, res) => {
     savePersonas(personas);
     res.json(persona);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -241,18 +250,18 @@ app.get('/api/personas/:id/photo', (req, res) => {
 });
 
 app.get('/api/cost', (req, res) => {
-  const { level = 'standart', duration = '8s', compose = '' } = req.query;
-  res.json(estimateCost(level, duration, compose === '1'));
+  const { level = 'standart', duration = '8s', compose = '', image = '' } = req.query;
+  res.json(estimateCost(level, duration, compose === '1', image === '1'));
 });
 
 app.post('/api/upload', upload.single('file'), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'No file' });
+    if (!req.file) return sendError(res, 400, 'upload_no_file', 'No file');
     const url = await falUpload(req.file.path, req.file.mimetype, req.file.originalname);
     fs.unlinkSync(req.file.path);
     res.json({ url });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -260,14 +269,14 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 app.post('/api/compose', upload.single('productImage'), async (req, res) => {
   try {
     const { personaId } = req.body;
-    if (!personaId) return res.status(400).json({ error: 'Kişi seçimi gerekli' });
-    if (!req.file) return res.status(400).json({ error: 'Ürün görseli gerekli' });
+    if (!personaId) return sendError(res, 400, 'compose_persona_required', 'Kişi seçimi gerekli');
+    if (!req.file) return sendError(res, 400, 'compose_image_required', 'Ürün görseli gerekli');
 
     const persona = loadPersonas().find(p => p.id === personaId);
-    if (!persona) return res.status(400).json({ error: 'Kişi bulunamadı' });
+    if (!persona) return sendError(res, 400, 'persona_not_found', 'Kişi bulunamadı');
 
     const photoPath = path.join(PERSONAS_DIR, persona.photoFileName);
-    if (!fs.existsSync(photoPath)) return res.status(400).json({ error: 'Kişi fotoğrafı bulunamadı' });
+    if (!fs.existsSync(photoPath)) return sendError(res, 400, 'persona_photo_missing', 'Kişi fotoğrafı bulunamadı');
 
     // Upload both images to fal CDN
     const [personaUrl, productUrl] = await Promise.all([
@@ -299,22 +308,26 @@ app.post('/api/compose', upload.single('productImage'), async (req, res) => {
         if (result.ok && result.body?.images?.[0]?.url) {
           return res.json({ url: result.body.images[0].url, cost: COMPOSE_COST });
         }
-        return res.status(500).json({ error: 'Görsel oluşturuldu ama URL alınamadı' });
+        return sendError(res, 500, 'compose_no_url', 'Görsel oluşturuldu ama URL alınamadı');
       }
       if (status.status !== 'IN_PROGRESS' && status.status !== 'IN_QUEUE') {
-        return res.status(500).json({ error: `Compose hatası: ${status.status}` });
+        return sendError(res, 500, 'compose_failed', `Compose hatası: ${status.status}`, { status: status.status });
       }
     }
-    return res.status(500).json({ error: 'Compose zaman aşımı' });
+    return sendError(res, 500, 'compose_timeout', 'Compose zaman aşımı');
   } catch (e) {
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-    res.status(500).json({ error: e.message });
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
 app.post('/api/produce', async (req, res) => {
   try {
-    const { product, benefit, style = 'samimi-itiraf', level = 'standart', duration = '8s', dialog = '', imageUrl = '', personaId = '', composedImageUrl = '' } = req.body;
+    const { product, benefit, style = 'samimi-itiraf', level = 'standart', duration = '8s', dialog = '', imageUrl = '', personaId = '', composedImageUrl = '', language: requestedLanguage } = req.body;
+
+    // Reject unsupported durations now (400), before any upload or fal call (anything invalid would otherwise reach fal).
+    try { validateDuration(duration); }
+    catch (e) { return sendError(res, 400, e.code || 'invalid_duration', e.message, e.vars); }
 
     // Resolve image: composedImageUrl > persona photo > uploaded image
     let resolvedImageUrl = imageUrl;
@@ -327,30 +340,32 @@ app.post('/api/produce', async (req, res) => {
       }
     } else if (personaId) {
       const persona = loadPersonas().find(p => p.id === personaId);
-      if (!persona) return res.status(400).json({ error: 'Kişi bulunamadı' });
+      if (!persona) return sendError(res, 400, 'persona_not_found', 'Kişi bulunamadı');
       const photoPath = path.join(PERSONAS_DIR, persona.photoFileName);
-      if (!fs.existsSync(photoPath)) return res.status(400).json({ error: 'Kişi fotoğrafı bulunamadı' });
+      if (!fs.existsSync(photoPath)) return sendError(res, 400, 'persona_photo_missing', 'Kişi fotoğrafı bulunamadı');
       resolvedImageUrl = await falUpload(photoPath, persona.mimeType, persona.photoFileName);
       personaName = persona.name;
     }
 
     const model = pickModel(level, !!resolvedImageUrl, duration);
     const isSeedance = model.family === 'seedance';
-    const prompt = buildPrompt({ product, benefit, style, dialog, image: resolvedImageUrl });
+    // Long videos (Seedance) are locked to the long-video language until other languages are verified.
+    const language = isSeedance ? LANGUAGE_CONFIG.longVideoLanguage : resolveLanguage(requestedLanguage);
+    const prompt = buildPrompt({ product, benefit, style, dialog, image: resolvedImageUrl, language, hasPersona: !!personaName });
 
     // Build endpoint + payload
     let endpoint, payload;
     if (resolvedImageUrl) {
       endpoint = model.endpoint; // already i2v
       if (isSeedance) {
-        payload = { image_url: resolvedImageUrl, prompt, aspect_ratio: '9:16', duration: String(parseInt(duration,10)), resolution: '1080p', generate_audio: true };
+        payload = buildSeedancePayload({ prompt, imageUrl: resolvedImageUrl, duration });
       } else {
         payload = { image_url: resolvedImageUrl, prompt, aspect_ratio: '9:16', resolution: '1080p', duration: duration.endsWith('s') ? duration : duration + 's', generate_audio: true, negative_prompt: 'on-screen text, captions, subtitles, watermark', safety_tolerance: '4', auto_fix: true };
       }
     } else {
       endpoint = MODELS_T2V[isSeedance ? 'uzun' : level].endpoint;
       if (isSeedance) {
-        payload = { prompt, aspect_ratio: '9:16', duration: String(parseInt(duration,10)), resolution: '720p', generate_audio: true };
+        payload = buildSeedancePayload({ prompt, duration });
       } else {
         payload = { prompt, aspect_ratio: '9:16', resolution: '1080p', duration: duration.endsWith('s') ? duration : duration + 's', generate_audio: true, negative_prompt: 'on-screen text, captions, subtitles', safety_tolerance: '4', auto_fix: true };
       }
@@ -361,14 +376,15 @@ app.post('/api/produce', async (req, res) => {
     const job = {
       id: jobId,
       createdAt: new Date().toISOString(),
-      product, benefit, style, level, duration, dialog,
+      product, benefit, style, level, duration, dialog, language,
+      prompt, // the exact text sent to fal, kept for diagnosing voice/quality issues (no keys in it)
       imageUrl: resolvedImageUrl,
       personaId: personaId || null,
       personaName,
       endpoint,
       requestId: submitRes.request_id,
       status: 'queued',
-      cost: estimateCost(level, duration),
+      cost: estimateCost(level, duration, !!composedImageUrl, !!resolvedImageUrl),
       videoUrl: null,
       subtitledUrl: null,
       transcription: null,
@@ -378,7 +394,8 @@ app.post('/api/produce', async (req, res) => {
     pollJob(jobId); // background
     res.json({ jobId });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    if (e.code === 'invalid_duration') return sendError(res, 400, e.code, e.message, e.vars);
+    sendError(res, 500, 'server_error', e.message, { detail: e.message });
   }
 });
 
@@ -410,36 +427,46 @@ async function pollJob(jobId) {
       const result = await falResult(job.endpoint, job.requestId);
       if (!result.ok) {
         if (result.status === 422) {
-          upsertJob({ id: jobId, status: 'rejected', error: 'Prompt rejected by fal (content/format). No charge. Try simpler prompt.' });
+          const parsed = parseFalError(result.body);
+          console.warn('[fal 422]', jobId, job.endpoint, parsed.detail);
+          if (parsed.isContentRejection) {
+            upsertJob({ id: jobId, status: 'rejected', ...jobError('job_rejected', parsed.raw, { detail: parsed.detail }) });
+          } else {
+            upsertJob({ id: jobId, status: 'rejected', ...jobError('job_invalid_input', parsed.raw, { detail: parsed.detail }) });
+          }
         } else if (result.status === 500) {
-          upsertJob({ id: jobId, status: 'mcp_error', error: 'fal produced the video but result fetch failed. Check fal.ai/dashboard/requests for the URL.' });
+          upsertJob({ id: jobId, status: 'mcp_error', ...jobError('job_result_unavailable', 'fal produced the video but result fetch failed. Check fal.ai/dashboard/requests for the URL.') });
         } else {
-          upsertJob({ id: jobId, status: 'error', error: `Result fetch ${result.status}: ${String(result.body).slice(0, 200)}` });
+          const detail = String(result.body).slice(0, 200);
+          upsertJob({ id: jobId, status: 'error', ...jobError('job_result_error', `Result fetch ${result.status}: ${detail}`, { status: result.status, detail }) });
         }
         return;
       }
       const videoUrl = result.body?.video?.url;
       if (!videoUrl) {
-        upsertJob({ id: jobId, status: 'error', error: 'No video URL in result' });
+        upsertJob({ id: jobId, status: 'error', ...jobError('job_no_video_url', 'No video URL in result') });
         return;
       }
       upsertJob({ id: jobId, status: 'subtitling', videoUrl });
-      await applySubtitles(jobId, videoUrl);
+      await applySubtitles(jobId, videoUrl, job.language);
       return;
     }
     // Anything else = treat as error
-    upsertJob({ id: jobId, status: 'error', error: `Unexpected status: ${status.status}` });
+    upsertJob({ id: jobId, status: 'error', ...jobError('job_unexpected_status', `Unexpected status: ${status.status}`, { status: status.status }) });
   } catch (e) {
-    upsertJob({ id: jobId, status: 'error', error: e.message });
+    upsertJob({ id: jobId, status: 'error', ...jobError('server_error', e.message, { detail: e.message }) });
   }
 }
 
-async function applySubtitles(jobId, videoUrl) {
+async function applySubtitles(jobId, videoUrl, language) {
   try {
+    // Jobs created before multi-language support have no language field; resolveLanguage falls back to the default (tr).
+    const lang = LANGUAGE_CONFIG.languages[resolveLanguage(language)];
     const submit = await falSubmit(SUBTITLE_ENDPOINT, {
       video_url: videoUrl,
-      language: 'tr',
-      font_name: 'Montserrat',
+      language: lang.subtitleCode,
+      // Montserrat has no Arabic glyphs; a language can name its own Google Font in config.
+      font_name: lang.subtitleFont || DEFAULT_SUBTITLE_FONT,
       font_size: 90,
       font_weight: 'bold',
       font_color: 'white',
@@ -461,20 +488,28 @@ async function applySubtitles(jobId, videoUrl) {
           upsertJob({ id: jobId, status: 'completed', subtitledUrl: r.body.video.url, transcription: r.body.transcription || null });
           return;
         }
-        upsertJob({ id: jobId, status: 'partial', error: 'Video ready but subtitle step failed; video URL is the unsubtitled version.' });
+        upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_failed', 'Video ready but subtitle step failed; video URL is the unsubtitled version.') });
         return;
       }
       if (status.status !== 'IN_PROGRESS' && status.status !== 'IN_QUEUE') {
-        upsertJob({ id: jobId, status: 'partial', error: `Subtitle status ${status.status}; video URL is unsubtitled.` });
+        upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_status', `Subtitle status ${status.status}; video URL is unsubtitled.`, { status: status.status }) });
         return;
       }
       await new Promise(r => setTimeout(r, 5000));
     }
-    upsertJob({ id: jobId, status: 'partial', error: 'Subtitle timeout; video URL is unsubtitled.' });
+    upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_timeout', 'Subtitle timeout; video URL is unsubtitled.') });
   } catch (e) {
-    upsertJob({ id: jobId, status: 'partial', error: `Subtitle error: ${e.message}` });
+    upsertJob({ id: jobId, status: 'partial', ...jobError('subtitle_error', `Subtitle error: ${e.message}`, { detail: e.message }) });
   }
 }
+
+// JSON error responses for upload / body-parser errors (instead of Express's default HTML page)
+app.use((err, req, res, next) => {
+  const mapped = mapRequestError(err);
+  if (mapped) return sendError(res, mapped.status, mapped.code, mapped.message, mapped.vars);
+  console.error('[unhandled]', req.method, req.path, err && err.message);
+  sendError(res, 500, 'server_error', err && err.message ? err.message : 'Server error', { detail: err && err.message ? err.message : '' });
+});
 
 // Resume any jobs left mid-flight on restart
 function resumePending() {

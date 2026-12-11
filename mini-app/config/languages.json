@@ -1,0 +1,14 @@
+{
+  "defaultLanguage": "tr",
+  "longVideoLanguage": "tr",
+  "longVideoNote": "8 sn üstü videolar şimdilik yalnızca Türkçe üretilebilir (diğer diller bu modelde henüz doğrulanmadı).",
+  "fallbackLineNote": "Used when the user writes no dialog: a short template sentence per language ({product}, {benefit}); the benefit is cut so the line stays within 12 words. English keeps the original behavior (legacyEmptyDialog): the model writes its own line.",
+  "languages": {
+    "tr": {"label":"Türkçe","speechName":"Turkish","accent":"native Turkish accent, clear pronunciation","subtitleCode":"tr","accentWithoutDialog":true,"fallbackLine":"Bu {product} gerçekten çok iyi: {benefit}.","fallbackLineNoBenefit":"Bu {product} gerçekten çok iyi."},
+    "en": {"label":"English","speechName":"English","accent":"native American English accent","subtitleCode":"en","accentWithoutDialog":true,"legacyEmptyDialog":true},
+    "de": {"label":"Deutsch","speechName":"German","accent":"native German accent","subtitleCode":"de","accentWithoutDialog":true,"fallbackLine":"{product} ist wirklich gut: {benefit}.","fallbackLineNoBenefit":"{product} ist wirklich gut."},
+    "fr": {"label":"Français","speechName":"French","accent":"native French accent","subtitleCode":"fr","accentWithoutDialog":true,"fallbackLine":"J'adore {product} : {benefit}.","fallbackLineNoBenefit":"J'adore {product}."},
+    "es": {"label":"Español","speechName":"Spanish","accent":"neutral Latin American Spanish accent","subtitleCode":"es","accentWithoutDialog":true,"fallbackLine":"Me encanta {product}: {benefit}.","fallbackLineNoBenefit":"Me encanta {product}."},
+    "ar": {"label":"العربية","speechName":"Arabic","accent":"native Gulf Arabic dialect, Saudi/Emirati accent","subtitleCode":"ar","accentWithoutDialog":true,"subtitleFont":"Cairo","fallbackLine":"والله {product} روعة: {benefit}.","fallbackLineNoBenefit":"والله {product} روعة."}
+  }
+}
