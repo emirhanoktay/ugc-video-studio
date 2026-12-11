@@ -377,6 +377,7 @@ app.post('/api/produce', async (req, res) => {
       id: jobId,
       createdAt: new Date().toISOString(),
       product, benefit, style, level, duration, dialog, language,
+      prompt, // the exact text sent to fal, kept for diagnosing voice/quality issues (no keys in it)
       imageUrl: resolvedImageUrl,
       personaId: personaId || null,
       personaName,
