@@ -60,9 +60,12 @@ function buildPrompt({ product, benefit, style, dialog, image, language, hasPers
   const productLine = product ? `The video promotes ${product}.` : '';
   const benefitLine = benefit ? `Key message: ${benefit}.` : '';
   const refLine = image ? 'Animate based on the provided reference image.' : '';
-  const fallbackDialog = dialog ? null : buildFallbackDialog(lang, product, benefit);
+  // English keeps its original empty-dialog behavior (legacyEmptyDialog): the model writes its own line, no template or pacing text.
+  const fallbackDialog = dialog || lang.legacyEmptyDialog ? null : buildFallbackDialog(lang, product, benefit);
   const dialogLine = dialog
     ? `${speaker} speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone):\n"${dialog}"`
+    : lang.legacyEmptyDialog
+    ? `${speaker} speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, delivering a single short authentic line about the product.`
     : fallbackDialog
     ? `${speaker} speaks softly in ${lang.speechName} (${lang.accent}, warm natural tone), saying exactly this one short sentence, spoken clearly and slowly, finishing within ${MAX_SPEECH_SECONDS} seconds:\n"${fallbackDialog}"`
     : `${speaker} speaks softly in ${lang.speechName}${lang.accentWithoutDialog ? ` (${lang.accent})` : ''} with a warm natural tone, saying one short authentic sentence about the product: at most ${MAX_SPOKEN_WORDS} words, spoken clearly and slowly, finishing within ${MAX_SPEECH_SECONDS} seconds.`;

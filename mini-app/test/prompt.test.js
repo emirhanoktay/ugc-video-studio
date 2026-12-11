@@ -27,6 +27,7 @@ test('empty dialog, Turkish: template sentence is spoken with accent and pacing 
 
 test('every language has both templates and builds a sentence within the word limit', () => {
   for (const [code, lang] of Object.entries(LANGUAGE_CONFIG.languages)) {
+    if (lang.legacyEmptyDialog) continue; // English keeps the original behavior, see its own test
     assert.ok(lang.fallbackLine.includes('{product}') && lang.fallbackLine.includes('{benefit}'), code);
     assert.ok(lang.fallbackLineNoBenefit.includes('{product}') && !lang.fallbackLineNoBenefit.includes('{benefit}'), code);
     const line = buildFallbackDialog(lang, 'Glowly serum', 'makes dry skin glow in 3 weeks');
@@ -56,4 +57,16 @@ test('language without a template falls back to the model-invented line with the
     const p = buildPrompt({ ...base, dialog: '', language: 'de' });
     assert.match(p, /at most 12 words, spoken clearly and slowly, finishing within 6 seconds/);
   } finally { LANGUAGE_CONFIG.languages.de.fallbackLine = saved; }
+});
+
+test('English empty dialog is exactly the original (pre-template) prompt line', () => {
+  const p = buildPrompt({ ...base, dialog: '', language: 'en' });
+  assert.match(p, /The person from the reference image speaks softly in English \(native American English accent\) with a warm natural tone, delivering a single short authentic line about the product\.\n\n/);
+  assert.doesNotMatch(p, /at most 12 words|saying exactly|finishing within/);
+  assert.equal(LANGUAGE_CONFIG.languages.en.fallbackLine, undefined);
+});
+
+test('other languages still use their template (Turkish untouched)', () => {
+  assert.match(buildPrompt({ ...base, dialog: '', language: 'tr' }), /saying exactly this one short sentence/);
+  assert.match(buildPrompt({ ...base, dialog: '', language: 'fr' }), /saying exactly this one short sentence/);
 });
