@@ -50,7 +50,7 @@ let composedImageUrl = null;
 let composeApproved = false;
 let currentBalance = null; // null = unknown, number = balance in dollars
 let lastEstimatedCost = 0;
-let lastCost = { video: 1.2, subtitle: 0.01, compose: 0 };
+let lastCost = { video: 1.2, subtitle: 0.03, compose: 0 };
 let cachedPersonas = [];
 let cachedJobs = [];
 // Draft state (before a job exists), read by the stage tracker

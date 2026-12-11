@@ -19,13 +19,13 @@
   const startedAt = Date.now();
 
   // --- fake data -------------------------------------------------------
-  const PRICE_PER_SEC = { ekonomik: 0.05, standart: 0.15, premium: 0.40, long: 0.10 };
+  const PRICE_PER_SEC = { ekonomik: 0.08, standart: 0.15, premium: 0.40, long: 0.10 }; // only ekonomik (Lite) is verified; others mirror server.js
   function fakeCost(query) {
     const level = query.get('level') || 'standart';
     const dur = parseInt(String(query.get('duration') || '8s').replace('s', ''), 10) || 8;
     const pps = dur > 8 ? PRICE_PER_SEC.long : (PRICE_PER_SEC[level] || PRICE_PER_SEC.standart);
     const video = +(pps * dur).toFixed(2);
-    const subtitle = +(0.03 * (dur / 60)).toFixed(3);
+    const subtitle = 0.03; // flat per video (verified)
     const compose = query.get('compose') === '1' ? 0.04 : 0;
     return { video, subtitle, compose, total: +(video + subtitle + compose).toFixed(2) };
   }
