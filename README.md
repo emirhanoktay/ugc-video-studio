@@ -65,8 +65,8 @@ Open `http://localhost:3000`. Run the free unit tests with `node --test test/pay
 
 - This is a local prototype for one user, not a hosted service.
 - Videos longer than 8 seconds are currently locked to Turkish.
-- Cost estimates are only verified for Veo Lite, Veo Fast, auto-subtitle and image merging. Seedance and Premium prices are not verified, and one measured Seedance Fast run cost noticeably more than the estimate.
-- French and Spanish were each generated once as a check. German and Arabic are configured but not yet verified in a paid end-to-end run.
+- Cost estimates are verified for Veo Lite, Veo Fast, auto-subtitle and image merging. Seedance Fast image-to-video (about $0.24 per second) comes from a single measured run; Seedance text-to-video reuses that value and Premium is not verified.
+- German, French, Spanish and Arabic were each checked with a paid test generation. Each language had only a small number of runs, so expect rough edges.
 - Every generation is billed by fal.ai; keep an eye on your balance.
 
 ## Contact
