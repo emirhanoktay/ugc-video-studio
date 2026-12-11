@@ -130,6 +130,7 @@ const ERROR_KEYS = {
   compose_timeout: 'err.composeTimeout',
   upload_no_file: 'err.uploadNoFile',
   job_rejected: 'err.jobRejected',
+  job_invalid_input: 'err.jobInvalidInput',
   job_result_unavailable: 'err.jobResultUnavailable',
   job_result_error: 'err.jobResultError',
   job_no_video_url: 'err.jobNoVideoUrl',

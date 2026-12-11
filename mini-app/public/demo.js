@@ -60,7 +60,7 @@
       createdAt: new Date(startedAt - agoMs).toISOString(),
       product, benefit: '', style, level, duration, language: 'tr',
       personaName: persona, status, cost: c,
-      videoUrl: null, subtitledUrl: null, error: error || null, errorCode: errorCode || null, errorVars: null
+      videoUrl: null, subtitledUrl: null, error: error || null, errorCode: errorCode || null, errorVars: errorCode === 'job_rejected' ? { detail: error } : null
     };
   }
   // newest first (same order as the real server)

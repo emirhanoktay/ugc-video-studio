@@ -156,6 +156,8 @@ async function falUpload(filePath, mimeType, fileName) {
 
 // === Prompt builder + language config (see lib/prompt.js, config/languages.json) ===
 const { LANGUAGE_CONFIG, resolveLanguage, buildPrompt } = require('./lib/prompt');
+const { buildSeedancePayload } = require('./lib/payload');
+const { parseFalError } = require('./lib/fal-error');
 
 // === Express app ===
 const app = express();
@@ -350,14 +352,14 @@ app.post('/api/produce', async (req, res) => {
     if (resolvedImageUrl) {
       endpoint = model.endpoint; // already i2v
       if (isSeedance) {
-        payload = { image_url: resolvedImageUrl, prompt, aspect_ratio: '9:16', duration: String(parseInt(duration,10)), resolution: '1080p', generate_audio: true };
+        payload = buildSeedancePayload({ prompt, imageUrl: resolvedImageUrl, duration });
       } else {
         payload = { image_url: resolvedImageUrl, prompt, aspect_ratio: '9:16', resolution: '1080p', duration: duration.endsWith('s') ? duration : duration + 's', generate_audio: true, negative_prompt: 'on-screen text, captions, subtitles, watermark', safety_tolerance: '4', auto_fix: true };
       }
     } else {
       endpoint = MODELS_T2V[isSeedance ? 'uzun' : level].endpoint;
       if (isSeedance) {
-        payload = { prompt, aspect_ratio: '9:16', duration: String(parseInt(duration,10)), resolution: '720p', generate_audio: true };
+        payload = buildSeedancePayload({ prompt, duration });
       } else {
         payload = { prompt, aspect_ratio: '9:16', resolution: '1080p', duration: duration.endsWith('s') ? duration : duration + 's', generate_audio: true, negative_prompt: 'on-screen text, captions, subtitles', safety_tolerance: '4', auto_fix: true };
       }
@@ -417,7 +419,13 @@ async function pollJob(jobId) {
       const result = await falResult(job.endpoint, job.requestId);
       if (!result.ok) {
         if (result.status === 422) {
-          upsertJob({ id: jobId, status: 'rejected', ...jobError('job_rejected', 'Prompt rejected by fal (content/format). No charge. Try simpler prompt.') });
+          const parsed = parseFalError(result.body);
+          console.warn('[fal 422]', jobId, job.endpoint, parsed.detail);
+          if (parsed.isContentRejection) {
+            upsertJob({ id: jobId, status: 'rejected', ...jobError('job_rejected', parsed.raw, { detail: parsed.detail }) });
+          } else {
+            upsertJob({ id: jobId, status: 'rejected', ...jobError('job_invalid_input', parsed.raw, { detail: parsed.detail }) });
+          }
         } else if (result.status === 500) {
           upsertJob({ id: jobId, status: 'mcp_error', ...jobError('job_result_unavailable', 'fal produced the video but result fetch failed. Check fal.ai/dashboard/requests for the URL.') });
         } else {
